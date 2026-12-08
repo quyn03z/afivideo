@@ -1,0 +1,72 @@
+<UserControl x:Class="AFIVIDEO.Wpf.Views.Step1ProjectView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:r="clr-namespace:AFIVIDEO.Wpf.Resources">
+    <Border Style="{StaticResource Card}">
+        <StackPanel>
+            <Border Style="{StaticResource Inner}" Margin="0">
+                <DockPanel>
+                    <ComboBox DockPanel.Dock="Right" Width="280" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
+                              DisplayMemberPath="Label" AutomationProperties.Name="Tải dự án cũ" />
+                    <TextBlock Text="Tải dự án cũ (để giữ lại video đã tải):" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <TextBlock Text="Tên công thức" Style="{StaticResource FieldLabel}" />
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tên công thức" />
+            <TextBlock Style="{StaticResource FieldLabel}"><Run Text="Tên sản phẩm " /><Run Text="*" Foreground="#EF4444" /></TextBlock>
+            <r:Placeholder Hint="VD: Áo thun Unisex Premium">
+                <TextBox Text="{Binding ProductName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tên sản phẩm" />
+            </r:Placeholder>
+            <UniformGrid Columns="2">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="Ngành hàng" Style="{StaticResource FieldLabel}" />
+                    <r:Placeholder Hint="VD: Đồ gia dụng"><TextBox Text="{Binding Industry, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Ngành hàng" /></r:Placeholder>
+                </StackPanel>
+                <StackPanel Margin="8,0,0,0">
+                    <TextBlock Text="Đối tượng khách hàng" Style="{StaticResource FieldLabel}" />
+                    <r:Placeholder Hint="VD: Mẹ bỉm sữa, Sinh viên..."><TextBox Text="{Binding Audience, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Đối tượng khách hàng" /></r:Placeholder>
+                </StackPanel>
+            </UniformGrid>
+            <TextBlock Text="Thông tin sản phẩm (Tính năng, công dụng, ưu đãi...)" Style="{StaticResource FieldLabel}" />
+            <r:Placeholder Hint="VD: Máy hút bụi không dây 10.000Pa, bảo hành 12 tháng, mua 1 tặng 1...">
+                <TextBox Text="{Binding Info, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="110"
+                         VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Thông tin sản phẩm" />
+            </r:Placeholder>
+            <TextBlock Text="🔗 Link affiliate sản phẩm (Shopee...) – dùng khi đăng Facebook Reels" Style="{StaticResource FieldLabel}" />
+            <r:Placeholder Hint="VD: https://s.shopee.vn/xxxxxxx (lấy trong Shopee Affiliate)">
+                <TextBox Text="{Binding AffiliateLink, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Link affiliate sản phẩm" />
+            </r:Placeholder>
+            <TextBlock Text="Ảnh sản phẩm tham khảo (Giúp AI hiểu sản phẩm)" Style="{StaticResource FieldLabel}" />
+            <WrapPanel>
+                <ItemsControl ItemsSource="{Binding ReferenceImages}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Width="90" Height="90" Margin="0,0,10,10" ToolTip="{Binding}">
+                                <Border Background="{StaticResource InnerBg}" CornerRadius="8">
+                                    <Image Source="{Binding}" Stretch="UniformToFill" />
+                                </Border>
+                                <Button Content="✕" Padding="5,1" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="Xóa ảnh" Command="{Binding DataContext.RemoveImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Width="90" Height="90" Command="{Binding AddImagesCommand}" VerticalAlignment="Top" AutomationProperties.Name="Thêm ảnh">
+                    <StackPanel>
+                        <TextBlock Text="＋" FontSize="20" HorizontalAlignment="Center" />
+                        <TextBlock Text="THÊM ẢNH" FontSize="9" FontWeight="Bold" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <UniformGrid Columns="2">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="Tuyến kịch bản (Angle)" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding Angles}" SelectedItem="{Binding Angle}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Margin="8,0,0,0">
+                    <TextBlock Text="Ngôn ngữ" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </UniformGrid>
+            <Button Style="{StaticResource FireButton}" Content="💾 Lưu &amp; Tiếp tục" Command="{Binding SaveAndContinueCommand}" Margin="0,24,0,0" Padding="14" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,9 @@
+[
+  { "Id": "my-c87cd86ead", "Name": "Mua hàng (buy)", "Category": "Click", "File": "mua-hang.wav" },
+  { "Id": "my-5598937a17", "Name": "Chính xác (correct)", "Category": "Success", "File": "chinh-xac.wav" },
+  { "Id": "my-86c42f6c84", "Name": "Ding", "Category": "Ding", "File": "ding.wav" },
+  { "Id": "my-247f9c5b80", "Name": "Sốc (shocking)", "Category": "Ding", "File": "soc.wav" },
+  { "Id": "my-a4e5211922", "Name": "Quang", "Category": "Money", "File": "quang.wav" },
+  { "Id": "my-82d8a28516", "Name": "Pop", "Category": "Pop", "File": "pop.wav" },
+  { "Id": "my-df3273d557", "Name": "Xì hơi (dry-fart)", "Category": "Pop", "File": "xi-hoi.wav" }
+]

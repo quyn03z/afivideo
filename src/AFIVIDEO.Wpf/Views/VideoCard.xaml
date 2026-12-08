@@ -1,0 +1,53 @@
+<UserControl x:Class="AFIVIDEO.Wpf.Views.VideoCard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Unloaded="OnUnloaded">
+    <UserControl.Resources>
+        <Style x:Key="Bare" TargetType="Button">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="6,2"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Border CornerRadius="12" Background="{StaticResource InnerBg}" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True">
+        <StackPanel>
+            <Grid Height="356" Background="Black" ClipToBounds="True">
+                <Image Source="{Binding Thumbnail, TargetNullValue={x:Null}}" Stretch="UniformToFill" x:Name="Poster" />
+                <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" Stretch="Uniform" Visibility="Collapsed"
+                              MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed" />
+                <!-- Bấm vào hình để phát / dừng -->
+                <Border Background="Transparent" MouseLeftButtonUp="OnTogglePlay" Cursor="Hand">
+                    <Border x:Name="BigPlay" Width="64" Height="64" CornerRadius="32" Background="#99000000" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="▶" FontSize="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="5,0,0,2" />
+                    </Border>
+                </Border>
+                <Border VerticalAlignment="Bottom" Padding="8,6,10,8">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000" Offset="0" /><GradientStop Color="#D0000000" Offset="1" /></LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel>
+                        <DockPanel>
+                            <Button x:Name="PlayButton" Style="{StaticResource Bare}" Content="▶" Click="OnTogglePlay" AutomationProperties.Name="Phát video" />
+                            <Button x:Name="MuteButton" Style="{StaticResource Bare}" Content="🔊" Click="OnToggleMute" AutomationProperties.Name="Tắt tiếng" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Bare}" Content="⛶" Click="OnOpenExternal" ToolTip="Xem toàn màn hình bằng trình phát của Windows" AutomationProperties.Name="Toàn màn hình" />
+                            <Border />
+                        </DockPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" x:Name="TimeText" Text="{Binding DurationText}" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <Slider x:Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                                    PreviewMouseLeftButtonDown="OnSeekStart" PreviewMouseLeftButtonUp="OnSeekEnd" AutomationProperties.Name="Tua video" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="11" Margin="12,10,12,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" />
+            <Button Style="{StaticResource FireButton}" Content="⬇ Tải Video" Margin="12,8,12,12" Padding="10,8" HorizontalAlignment="Stretch"
+                    CommandParameter="{Binding}" Command="{Binding DataContext.SaveCopyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+        </StackPanel>
+    </Border>
+</UserControl>

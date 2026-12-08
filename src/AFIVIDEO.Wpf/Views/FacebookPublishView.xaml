@@ -1,0 +1,180 @@
+<UserControl x:Class="AFIVIDEO.Wpf.Views.FacebookPublishView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:r="clr-namespace:AFIVIDEO.Wpf.Resources" Loaded="OnLoaded">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <!-- 1. Tài khoản -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="📘 Tài khoản Facebook" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding AccountText}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <Border Style="{StaticResource Inner}" Margin="0,0,0,10" Padding="14,10" Visibility="{Binding IsConfigured, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0"
+                               Text="Cách liên kết: bấm &quot;🔑 Mở Graph API Explorer&quot; → Người dùng hoặc Trang: chọn User Token → Quyền: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_read_user_content → Generate Access Token, chọn Trang và cho phép tất cả → copy Mã truy cập (EAA…) dán vào ô dưới → Xác nhận. Chỉ cần làm một lần: app lưu token Trang không hết hạn." />
+                </Border>
+                <WrapPanel>
+                    <Button Style="{StaticResource FireButton}" Content="🔑 Mở Graph API Explorer" Command="{Binding OpenExplorerCommand}" Margin="0,0,10,8"
+                            IsEnabled="{Binding IsConfigured}" />
+                    <Button Content="Hủy liên kết" Command="{Binding DisconnectCommand}" Margin="0,0,10,8" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="⚙ Cấu hình app Meta" Command="{Binding OpenSettingsCommand}" Margin="0,0,10,8" />
+                </WrapPanel>
+                <DockPanel Margin="0,4,0,0" Visibility="{Binding IsConfigured, Converter={StaticResource BoolToVis}}">
+                    <Button DockPanel.Dock="Right" Content="Xác nhận" Command="{Binding ConnectManualCommand}" Margin="8,0,0,0" />
+                    <r:Placeholder Hint="Dán access token (EAA…) tạo trong Graph API Explorer">
+                        <TextBox Text="{Binding ManualCode, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Access token Facebook" />
+                    </r:Placeholder>
+                </DockPanel>
+                <DockPanel Margin="0,12,0,0" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}">
+                    <TextBlock DockPanel.Dock="Left" Text="Đăng lên Trang:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ComboBox ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" DisplayMemberPath="Name" AutomationProperties.Name="Trang Facebook để đăng" />
+                </DockPanel>
+                <Border Style="{StaticResource Inner}" Margin="0,16,0,0" Padding="14,10">
+                    <StackPanel>
+                        <CheckBox IsChecked="{Binding CommentLink}" Content="💬 Tự bình luận link sản phẩm ngay khi reel được đăng" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="Link nằm cả trong mô tả reel lẫn bình luận &quot;🛒 Link mua … ở đây nhé 👉 link&quot;. Reel hẹn giờ được bình luận khi tới giờ đăng (app cần mở lúc đó, hoặc lần mở app tiếp theo). Cần quyền pages_manage_engagement và pages_read_user_content trong token." />
+                        <CheckBox IsChecked="{Binding LabelAi}" Content="🤖 Gắn nhãn &quot;Có dùng AI&quot; cho reel" Margin="0,10,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="Video dùng giọng đọc và kịch bản do AI tạo; Meta yêu cầu gắn nhãn nội dung AI. Nên để bật." />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Facebook chỉ cho đăng Reels qua API lên Trang (Page), không lên trang cá nhân. Giới hạn 30 reel/24 giờ mỗi Trang, video 3–90 giây." />
+            </StackPanel>
+        </Border>
+
+        <!-- 2. Ra lệnh lên lịch -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="🗣 Ra lệnh lên lịch" Style="{StaticResource Title}" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                           Text="Gõ lệnh như nói chuyện. App sẽ tự quét video đã ra lò, gắn link affiliate của từng sản phẩm vào mô tả reel, rồi xếp giờ đăng." />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource FireButton}" Content="▶ Thực hiện" Command="{Binding RunCommandCommand}" Margin="10,0,0,0" />
+                    <r:Placeholder Hint="VD: Lên lịch đăng cho tôi mỗi video cách nhau 15 phút, bắt đầu lúc 20h">
+                        <TextBox Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}" MinHeight="40" AutomationProperties.Name="Lệnh lên lịch">
+                            <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding RunCommandCommand}" /></TextBox.InputBindings>
+                        </TextBox>
+                    </r:Placeholder>
+                </DockPanel>
+                <TextBlock Text="{Binding CommandText}" Foreground="#FDBA74" Margin="0,8,0,0" TextWrapping="Wrap" />
+                <WrapPanel Margin="0,14,0,0">
+                    <StackPanel Margin="0,0,18,0">
+                        <TextBlock Text="Ngày bắt đầu" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <DatePicker SelectedDate="{Binding StartDate}" Width="160" AutomationProperties.Name="Ngày bắt đầu" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,18,0">
+                        <TextBlock Text="Giờ bắt đầu" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <TextBox Text="{Binding StartTime, UpdateSourceTrigger=PropertyChanged}" Width="100" AutomationProperties.Name="Giờ bắt đầu" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Mỗi video cách nhau (phút)" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <TextBox Text="{Binding IntervalMinutes, UpdateSourceTrigger=PropertyChanged}" Width="100" AutomationProperties.Name="Khoảng cách giữa các video, tính bằng phút" />
+                    </StackPanel>
+                </WrapPanel>
+                <TextBlock Text="{Binding PreviewText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="Đã tích video ở danh sách bên dưới thì chỉ lên lịch các video đó; chưa tích thì lấy mọi video chưa lên lịch (cũ trước). Bài hẹn trước từ 15 phút tới 28 ngày được gửi ngay để Facebook tự đăng đúng giờ (tắt app vẫn đăng). Bài sát giờ hơn thì app phải đang mở." />
+                <Button Content="📅 Lên lịch với các thông số trên" Command="{Binding ScheduleSelectedCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- 3. Video đã tạo -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="🔍 Quét video" Command="{Binding ScanCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="🎞 Video đã ra lò" Style="{StaticResource Title}" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock Text="{Binding VideosText}" Foreground="{StaticResource Muted}" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
+                    <Button Content="☑ Chọn / bỏ chọn tất cả" Command="{Binding SelectAllCommand}" Margin="0,0,14,0" />
+                    <CheckBox Content="Hiện cả video đã có trong lịch" IsChecked="{Binding ShowQueued}" VerticalAlignment="Center" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Videos}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Inner}" Margin="0,0,0,10" Padding="12">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                              IsEnabled="{Binding IsQueued, Converter={x:Static r:Inverse.Instance}}" AutomationProperties.Name="{Binding FileName}" />
+                                    <Border DockPanel.Dock="Left" Width="72" Height="128" CornerRadius="6" Background="Black" ClipToBounds="True" Margin="0,0,14,0" Cursor="Hand"
+                                            ToolTip="Xem video">
+                                        <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        </Border.InputBindings>
+                                        <Image Source="{Binding Thumbnail, TargetNullValue={x:Null}}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding QueueText}" Foreground="#34D399" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Video.ProductName}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,8" />
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="🔗 Link affiliate" Width="100" VerticalAlignment="Center" FontSize="12.5" />
+                                            <r:Placeholder Hint="https://s.shopee.vn/... (để trống nếu không gắn)">
+                                                <TextBox Text="{Binding AffiliateLink, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Link affiliate gắn vào reel" />
+                                            </r:Placeholder>
+                                        </DockPanel>
+                                        <TextBox Text="{Binding Caption, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
+                                                 VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" AutomationProperties.Name="Mô tả reel" />
+                                        <WrapPanel Margin="0,8,0,0" Visibility="{Binding IsQueued, Converter={x:Static r:Inverse.VisibilityInstance}}">
+                                            <Button Style="{StaticResource Small}" Margin="0,0,6,0" Content="📤 Đăng ngay video này" ToolTip="Gửi video này lên Trang ngay, rồi tự bình luận link sản phẩm"
+                                                    Command="{Binding DataContext.PostVideoNowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- 4. Lịch đăng -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="🧹 Dọn bài đã xong" Command="{Binding ClearDoneCommand}" />
+                    <TextBlock Text="📋 Lịch đăng" Style="{StaticResource Title}" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock Text="{Binding QueueSummary}" Foreground="{StaticResource Muted}" Margin="0,0,0,10" />
+                <ItemsControl ItemsSource="{Binding Posts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource Small}" Content="Đăng ngay" Visibility="{Binding CanPostNow, Converter={StaticResource BoolToVis}}"
+                                                Command="{Binding DataContext.PostNowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Style="{StaticResource Small}" Content="Hủy" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}"
+                                                Command="{Binding DataContext.CancelPostCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Style="{StaticResource Small}" Content="💬 Bình luận lại" Visibility="{Binding CanRetryComment, Converter={StaticResource BoolToVis}}"
+                                                Command="{Binding DataContext.RetryCommentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Style="{StaticResource Small}" Content="Đăng lại" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}"
+                                                Command="{Binding DataContext.RetryPostCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding When}" Width="130" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding StatusText}" Foreground="{Binding StatusColor}" Width="150" VerticalAlignment="Center" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ProductText}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Error}" Foreground="#F87171" FontSize="12" TextWrapping="Wrap"
+                                                   Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="AFIVIDEO.Core.Tests" />
+  </ItemGroup>
+</Project>

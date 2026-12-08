@@ -1,0 +1,106 @@
+<UserControl x:Class="AFIVIDEO.Wpf.Views.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="📦 Thư viện" Style="{StaticResource Title}" />
+                <ItemsControl ItemsSource="{Binding Dependencies}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="0,4">
+                                <TextBlock Text="{Binding Name}" Width="200" />
+                                <TextBlock>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="✔ Đã cài" /><Setter Property="Foreground" Value="#34D399" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsInstalled}" Value="False">
+                                                    <Setter Property="Text" Value="Chưa cài" /><Setter Property="Foreground" Value="#F87171" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
+                    <Button Style="{StaticResource FireButton}" Content="⬇ Tải thư viện" Command="{Binding InstallCommand}" Margin="0,0,10,0" />
+                    <Button Content="Dừng" Command="{Binding InstallCancelCommand}" />
+                </StackPanel>
+                <ProgressBar Value="{Binding InstallPercent, Mode=OneWay}" IsIndeterminate="{Binding InstallIndeterminate}" Maximum="100" />
+                <TextBlock Text="{Binding InstallText}" Style="{StaticResource Hint}" />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="🔑 API key Claude" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding KeyStatus}" Margin="0,0,0,8" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Xóa key" Click="OnClearKey" Margin="8,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="Lưu key" Click="OnSaveKey" Margin="8,0,0,0" />
+                    <PasswordBox x:Name="KeyBox" AutomationProperties.Name="API key Claude" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Hint}" Text="Lấy key tại platform.claude.com. Khi tạo kịch bản AI, thông tin sản phẩm và tối đa 4 ảnh tham khảo được gửi tới Claude. Video không được gửi đi." />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="🔑 API key Gemini" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding GeminiKeyStatus}" Margin="0,0,0,8" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Xóa key" Click="OnClearGeminiKey" Margin="8,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="Lưu key" Click="OnSaveGeminiKey" Margin="8,0,0,0" />
+                    <PasswordBox x:Name="GeminiKeyBox" AutomationProperties.Name="API key Gemini" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Hint}" Text="Lấy key miễn phí tại aistudio.google.com/apikey (gói miễn phí giới hạn số lượt mỗi phút/ngày, và Google có thể dùng dữ liệu gửi lên để cải thiện sản phẩm). Khi tạo kịch bản bằng Gemini, thông tin sản phẩm và tối đa 4 ảnh tham khảo được gửi tới Google. Video không được gửi đi." />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="🛒 TikTok Shop (đăng video gắn giỏ hàng)" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding TikTokStatus}" Margin="0,0,0,4" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
+                           Text="Đăng ký app loại Creator trên partner.tiktokshop.com (khu vực Việt Nam), xin quyền đăng video affiliate (creator.video.write) và đọc showcase. Khai báo Redirect URL bên dưới, rồi copy App Key, App Secret và link ủy quyền (Authorization link) vào đây." />
+                <TextBlock Text="App Key" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding TikTokAppKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="App Key TikTok Shop" />
+                <TextBlock Text="App Secret (để trống nếu không đổi)" Style="{StaticResource FieldLabel}" />
+                <PasswordBox x:Name="TikTokSecretBox" AutomationProperties.Name="App Secret TikTok Shop" />
+                <TextBlock Text="Link ủy quyền (Authorization link)" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding TikTokAuthorizeUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Link ủy quyền TikTok Shop" />
+                <TextBlock Text="Cổng nhận mã ủy quyền" Style="{StaticResource FieldLabel}" />
+                <DockPanel>
+                    <TextBox Text="{Binding TikTokPort, UpdateSourceTrigger=PropertyChanged}" Width="100" AutomationProperties.Name="Cổng nhận mã ủy quyền" />
+                    <TextBlock Text="Redirect URL cần khai báo:" VerticalAlignment="Center" Margin="14,0,8,0" Foreground="{StaticResource Muted}" />
+                    <TextBox Text="{Binding TikTokRedirectUrl, Mode=OneWay}" IsReadOnly="True" />
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <Button Style="{StaticResource FireButton}" Content="Lưu cấu hình TikTok" Click="OnSaveTikTok" Margin="0,0,10,0" />
+                    <Button Content="Xóa App Secret" Click="OnClearTikTokSecret" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="📘 Facebook (đăng Reels lên Trang)" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding FacebookStatus}" Margin="0,0,0,4" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
+                           Text="Tạo app tại developers.facebook.com, chuyển app sang chế độ Live (cần Privacy Policy URL, icon, danh mục trong App settings → Basic; app Development thì reel chỉ người có vai trò trong app xem được). Trong Trường hợp sử dụng &quot;Quản lý mọi thứ trên Trang&quot;, thêm các quyền pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_read_user_content. Copy App ID và App Secret (App settings → Basic) vào đây, rồi liên kết ở trang 📘 Đăng Facebook bằng token tạo trong Graph API Explorer." />
+                <TextBlock Text="App ID" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding FacebookAppId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="App ID Facebook" />
+                <TextBlock Text="App Secret (để trống nếu không đổi)" Style="{StaticResource FieldLabel}" />
+                <PasswordBox x:Name="FacebookSecretBox" AutomationProperties.Name="App Secret Facebook" />
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <Button Style="{StaticResource FireButton}" Content="Lưu cấu hình Facebook" Click="OnSaveFacebook" Margin="0,0,10,0" />
+                    <Button Content="Xóa App Secret" Click="OnClearFacebookSecret" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="📁 Thư mục dữ liệu" Style="{StaticResource Title}" />
+                <TextBox Text="{Binding DataFolder, Mode=OneWay}" IsReadOnly="True" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

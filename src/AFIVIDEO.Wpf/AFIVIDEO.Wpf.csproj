@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>AFIVIDEO</AssemblyName>
+    <RootNamespace>AFIVIDEO.Wpf</RootNamespace>
+    <!-- ThemeMode (giao diện Fluent) còn gắn nhãn thử nghiệm -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <ApplicationIcon>Resources\afivideo.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>AFIVIDEO</Product>
+    <Company>quyenmy03</Company>
+    <Authors>quyenmy03</Authors>
+    <Description>AFIVIDEO - Xào video affiliate và lên lịch đăng</Description>
+    <Copyright>© 2026 quyenmy03</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\afivideo.ico" />
+    <Resource Include="Resources\logo-mark.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <ProjectReference Include="..\AFIVIDEO.Infrastructure\AFIVIDEO.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

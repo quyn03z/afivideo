@@ -1,0 +1,42 @@
+[
+  {
+    "Id": "mui-ten-cam",
+    "Name": "Mũi tên cam",
+    "File": "mui-ten-cam.png"
+  },
+  {
+    "Id": "mui-ten-do",
+    "Name": "Mũi tên đỏ",
+    "File": "mui-ten-do.png"
+  },
+  {
+    "Id": "mui-ten-vang",
+    "Name": "Mũi tên vàng",
+    "File": "mui-ten-vang.png"
+  },
+  {
+    "Id": "mui-ten-trang",
+    "Name": "Mũi tên trắng",
+    "File": "mui-ten-trang.png"
+  },
+  {
+    "Id": "tam-giac-3-nac",
+    "Name": "Ba nấc chỉ xuống",
+    "File": "tam-giac-3-nac.png"
+  },
+  {
+    "Id": "ban-tay-chi",
+    "Name": "Bàn tay chỉ",
+    "File": "ban-tay-chi.png"
+  },
+  {
+    "Id": "bam-gio-hang",
+    "Name": "Bấm vào giỏ hàng",
+    "File": "bam-gio-hang.png"
+  },
+  {
+    "Id": "mua-ngay",
+    "Name": "Mua ngay",
+    "File": "mua-ngay.png"
+  }
+]

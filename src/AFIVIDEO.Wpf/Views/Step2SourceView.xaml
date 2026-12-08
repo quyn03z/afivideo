@@ -1,0 +1,73 @@
+<UserControl x:Class="AFIVIDEO.Wpf.Views.Step2SourceView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:r="clr-namespace:AFIVIDEO.Wpf.Resources" AllowDrop="True" Drop="OnDrop" Background="Transparent">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolToVis" /></UserControl.Resources>
+    <Border Style="{StaticResource Card}">
+        <StackPanel>
+            <Border Style="{StaticResource Inner}" BorderBrush="#5A2410" Opacity="0.65">
+                <StackPanel>
+                    <TextBlock Text="⚡ Tải Video Tự Động Từ Link (TikTok, Douyin, Shorts, Reels)" FontWeight="SemiBold" />
+                    <DockPanel Margin="0,12,0,0">
+                        <Button DockPanel.Dock="Right" Content="Tải &amp; Cắt Cảnh" Style="{StaticResource FireButton}" IsEnabled="False" Margin="10,0,0,0" />
+                        <r:Placeholder Hint="🔗 Chưa hỗ trợ ở bản này"><TextBox IsEnabled="False" MinHeight="40" /></r:Placeholder>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Inner}" Padding="4">
+                <UniformGrid Columns="2">
+                    <RadioButton Style="{StaticResource Segment}" Content="🎲 Đổ chung 1 Rổ (Xào nhanh)" IsChecked="True" GroupName="Basket" />
+                    <RadioButton Style="{StaticResource Segment}" Content="📚 Chia 3 Rổ (Cảnh cấu trúc)" IsChecked="{Binding UseBaskets}" GroupName="Basket" x:Name="Baskets" />
+                </UniformGrid>
+            </Border>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,-10,0,14" Visibility="{Binding UseBaskets, Converter={StaticResource BoolToVis}}"
+                       Text="Chọn rổ trên từng clip: Hook dùng cho 3 giây đầu, CTA cho 3 giây cuối, Thân bài cho phần giữa. Rổ trống sẽ lấy từ rổ Chung." />
+            <Grid Height="190" Margin="0,0,0,22">
+                <Rectangle Stroke="#3F3F46" StrokeDashArray="4 3" RadiusX="10" RadiusY="10" Fill="{StaticResource InnerBg}" />
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="⬆" FontSize="30" HorizontalAlignment="Center" Foreground="{StaticResource Muted}" />
+                    <TextBlock Text="Thêm nguyên liệu video" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6" />
+                    <TextBlock Text="Chỉ nhận file .mp4, .mov, .webm. Có thể kéo thả vào đây." Foreground="{StaticResource Muted}" HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <Button Content="📄 Chọn từng File" Command="{Binding PickFilesCommand}" Margin="0,0,12,0" />
+                        <Button Content="📁 Chọn cả Thư mục" Command="{Binding PickFolderCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Quét lại" Command="{Binding RescanCommand}" ToolTip="Quét lại các clip bị lỗi" />
+                <TextBlock Text="{Binding Header, StringFormat=🎬 {0}}" Style="{StaticResource Title}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Clips}" Margin="0,10,0,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="140" Margin="0,0,12,14">
+                            <Border Height="245" CornerRadius="10" Background="{StaticResource InnerBg}" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True">
+                                <Grid>
+                                    <Image Source="{Binding Thumbnail, TargetNullValue={x:Null}}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Border Background="#B0000000" CornerRadius="4" Padding="6,2" Margin="7" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                    </Border>
+                                    <Button Content="✕" Padding="6,2" FontSize="11" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            ToolTip="Bỏ khỏi dự án (không xóa file gốc)" AutomationProperties.Name="Bỏ clip" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    <Border VerticalAlignment="Bottom" Background="#C0000000" Padding="7,6">
+                                        <StackPanel>
+                                            <Button Style="{StaticResource FireButton}" Content="✂ Tách cảnh" FontSize="10.5" Padding="8,3" HorizontalAlignment="Right" Margin="0,0,0,4"
+                                                    CommandParameter="{Binding}" Visibility="{Binding CanSplit, Converter={StaticResource BoolToVis}}"
+                                                    Command="{Binding DataContext.SplitCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                            <TextBlock Text="{Binding FileName}" FontSize="11" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip="{Binding Clip.Path}" />
+                                            <TextBlock Text="{Binding DurationText}" FontSize="10.5" Foreground="#D0D0D5" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <ComboBox Margin="0,6,0,0" HorizontalAlignment="Stretch" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding Role}"
+                                      ItemsSource="{Binding DataContext.Roles, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      Visibility="{Binding IsChecked, ElementName=Baskets, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Style="{StaticResource FireButton}" Content="Tiếp tục: Nêm Kịch Bản" Command="{Binding NextCommand}" Margin="0,10,0,0" Padding="14" />
+        </StackPanel>
+    </Border>
+</UserControl>

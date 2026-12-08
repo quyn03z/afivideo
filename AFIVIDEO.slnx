@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AFIVIDEO.Wpf/AFIVIDEO.Wpf.csproj" />
+    <Project Path="src/AFIVIDEO.Core/AFIVIDEO.Core.csproj" />
+    <Project Path="src/AFIVIDEO.Infrastructure/AFIVIDEO.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AFIVIDEO.Core.Tests/AFIVIDEO.Core.Tests.csproj" />
+    <Project Path="tests/AFIVIDEO.Infrastructure.Tests/AFIVIDEO.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

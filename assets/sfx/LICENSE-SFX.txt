@@ -1,0 +1,11 @@
+Hiệu ứng âm thanh đi kèm AFIVIDEO do chủ dự án cung cấp (2026-12-06).
+Id giữ nguyên như khi tải lên trong app để các dự án đã tích chọn vẫn dùng được.
+Người phân phối app chịu trách nhiệm bảo đảm quyền sử dụng các file này.
+
+mua-hang.wav   <-  buy_1
+chinh-xac.wav  <-  correct
+ding.wav       <-  ding-sound-effect_2
+soc.wav        <-  shocking_0NL2w3I
+quang.wav      <-  quang
+pop.wav        <-  pop_7e9Is8L
+xi-hoi.wav     <-  dry-fart

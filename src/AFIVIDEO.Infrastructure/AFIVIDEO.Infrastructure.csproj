@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <ProjectReference Include="..\AFIVIDEO.Core\AFIVIDEO.Core.csproj" />
+    <InternalsVisibleTo Include="AFIVIDEO.Infrastructure.Tests" />
+    <None Include="..\..\tts-worker\*" LinkBase="tts-worker" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\assets\sfx\*" LinkBase="assets\sfx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\assets\stickers\*" LinkBase="assets\stickers" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

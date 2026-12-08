@@ -1,0 +1,14 @@
+Nhãn dán đi kèm AFIVIDEO - tất cả đều chỉ xuống dưới (app tự xoay theo hướng người dùng chọn).
+Hình gốc theo giấy phép CC0 1.0 (Public Domain), dùng thương mại được, không bắt buộc ghi công:
+  - Kenney Game Icons: https://opengameart.org/content/game-icons
+  - Pointer Hand: https://opengameart.org/content/pointer-hand
+Tô màu, viền, bóng và chữ do AFIVIDEO tạo (2026-12-04).
+
+mui-ten-cam.png  <-  Kenney Game Icons (arrowDown)
+mui-ten-do.png  <-  Kenney Game Icons (arrowDown)
+mui-ten-vang.png  <-  Kenney Game Icons (arrowDown)
+mui-ten-trang.png  <-  Kenney Game Icons (arrowDown)
+tam-giac-3-nac.png  <-  Kenney Game Icons (down)
+ban-tay-chi.png  <-  Pointer Hand (OpenGameArt)
+bam-gio-hang.png  <-  Chữ + Kenney Game Icons (arrowDown)
+mua-ngay.png  <-  Chữ + Kenney Game Icons (arrowDown)
