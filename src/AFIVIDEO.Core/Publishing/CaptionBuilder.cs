@@ -9,7 +9,7 @@ public static class CaptionBuilder
 
     public static string Build(string productName, string scriptText)
     {
-        var hook = ScriptText.Sentences(scriptText).FirstOrDefault()?.Trim() ?? productName.Trim();
+        var hook = ScriptText.Sentences(scriptText).Select(ScriptText.StripTags).FirstOrDefault()?.Trim() ?? productName.Trim();
         var tag = new string([.. ScheduleCommand.Fold(productName).Where(char.IsLetterOrDigit)]);
         var tags = string.Join(' ', new[] { tag, "review", "tiktokshop", "xuhuong" }
             .Where(t => t.Length > 0).Distinct().Select(t => "#" + t));
@@ -24,7 +24,7 @@ public static class CaptionBuilder
     /// </summary>
     public static string BuildFacebook(string productName, string scriptText, string? affiliateLink, bool linkInComment = false)
     {
-        var hook = ScriptText.Sentences(scriptText).FirstOrDefault()?.Trim() ?? productName.Trim();
+        var hook = ScriptText.Sentences(scriptText).Select(ScriptText.StripTags).FirstOrDefault()?.Trim() ?? productName.Trim();
         var tag = new string([.. ScheduleCommand.Fold(productName).Where(char.IsLetterOrDigit)]);
         var tags = string.Join(' ', new[] { tag, "review", "reels", "xuhuong" }
             .Where(t => t.Length > 0).Distinct().Select(t => "#" + t));

@@ -8,8 +8,31 @@
                     <TextBlock Text="Chọn giọng AI" Style="{StaticResource FieldLabel}" />
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="▶" Command="{Binding PreviewVoiceCommand}" Margin="8,0,0,0" ToolTip="Nghe thử" AutomationProperties.Name="Nghe thử" />
-                        <ComboBox ItemsSource="{Binding Voices}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Voice}" HorizontalAlignment="Stretch" />
+                        <Grid>
+                            <ComboBox ItemsSource="{Binding Voices}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Voice}" HorizontalAlignment="Stretch"
+                                      AutomationProperties.Name="Giọng VieNeu">
+                                <ComboBox.Style>
+                                    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding UseElevenLabs}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ComboBox.Style>
+                            </ComboBox>
+                            <DockPanel Visibility="{Binding UseElevenLabs, Converter={StaticResource BoolToVis}}">
+                                <Button DockPanel.Dock="Right" Content="⟳" Command="{Binding RefreshElevenVoicesCommand}" Margin="8,0,0,0" ToolTip="Tải lại danh sách giọng ElevenLabs" AutomationProperties.Name="Tải lại giọng ElevenLabs" />
+                                <ComboBox ItemsSource="{Binding ElevenVoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding ElevenLabsVoiceId}" HorizontalAlignment="Stretch"
+                                          AutomationProperties.Name="Giọng ElevenLabs" />
+                            </DockPanel>
+                        </Grid>
                     </DockPanel>
+                    <CheckBox Content="🎙 Dùng giọng ElevenLabs (cần API key)" IsChecked="{Binding UseElevenLabs}" Margin="0,8,0,0" />
+                    <StackPanel Visibility="{Binding UseElevenLabs, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Model ElevenLabs" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding ElevenLabsModels}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding ElevenLabsModel}" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="Model ElevenLabs" />
+                        <TextBlock Text="{Binding ElevenLabsStatus}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                    </StackPanel>
                     <TextBlock Text="{Binding VoiceSpeed, StringFormat=Tốc độ ({0:0.00}x)}" Style="{StaticResource FieldLabel}" />
                     <Slider Minimum="0.85" Maximum="1.3" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding VoiceSpeed}" />
                 </StackPanel>
@@ -270,6 +293,19 @@
                     </StackPanel>
                 </Grid>
             </Border>
+            <Border Style="{StaticResource Inner}" Margin="0,14,0,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Text="💾 Nơi lưu video thành phẩm" FontWeight="SemiBold" />
+                    <DockPanel Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Content="Bỏ chọn" Command="{Binding ClearSaveFolderCommand}" Margin="8,0,0,0"
+                                Visibility="{Binding HasSaveFolder, Converter={StaticResource BoolToVis}}" ToolTip="Chỉ lưu trong thư mục của app" />
+                        <Button DockPanel.Dock="Right" Content="📁 Chọn thư mục..." Command="{Binding ChooseSaveFolderCommand}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding SaveFolderText, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="Nơi lưu video thành phẩm" ToolTip="{Binding SaveFolderText}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                               Text="Mỗi video dựng xong được tự lưu vào thư mục này. App nhớ lựa chọn cho các lần sau và cho mọi công thức. App vẫn giữ một bản riêng để xem lại và lên lịch đăng." />
+                </StackPanel>
+            </Border>
             <DockPanel Margin="0,14,0,0">
                 <Button DockPanel.Dock="Right" Content="Hủy" Command="{Binding RenderCancelCommand}" Margin="10,0,0,0" VerticalAlignment="Stretch" />
                 <Button Style="{StaticResource FireButton}" Content="🔥 Xào &amp; Ra Lò" Command="{Binding RenderCommand}" Padding="14" FontSize="16" />
@@ -281,7 +317,7 @@
                     <Button DockPanel.Dock="Right" Content="📂 Mở Thư Mục Video" Command="{Binding OpenFolderCommand}" Foreground="#FDBA74" FontWeight="SemiBold" Padding="16,10" VerticalAlignment="Center" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding OutputsHeader}" FontSize="17" FontWeight="Bold" Foreground="#34D399" />
-                        <TextBlock Style="{StaticResource Hint}" Text="Toàn bộ video thành phẩm đã được lưu trong máy. Bạn có thể xem ngay, mở thư mục hoặc tải về chỗ khác." />
+                        <TextBlock Style="{StaticResource Hint}" Text="{Binding OutputsHint}" TextWrapping="Wrap" />
                     </StackPanel>
                 </DockPanel>
             </Border>

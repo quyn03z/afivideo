@@ -11,8 +11,44 @@ using CommunityToolkit.Mvvm.Input;
 namespace AFIVIDEO.Wpf.ViewModels;
 
 public sealed partial class SettingsViewModel(IBootstrapService bootstrap, IScriptAi ai, IDialogService dialogs,
-    Workspace workspace, AppPaths paths, ITikTokShop tiktok, IFacebookPages facebook) : ObservableObject
+    Workspace workspace, AppPaths paths, ITikTokShop tiktok, IFacebookPages facebook, IElevenLabs elevenLabs) : ObservableObject
 {
+    // ----- ElevenLabs (giọng đọc) -----
+    [ObservableProperty] private string _elevenLabsKeyStatus = "";
+
+    public async Task SaveElevenLabsKeyAsync(string key)
+    {
+        try
+        {
+            elevenLabs.SaveKey(key);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            dialogs.ShowError($"Không lưu được key: {ex.Message}");
+            return;
+        }
+        if (key.Length == 0)
+        {
+            RefreshElevenLabs();
+            workspace.SetStatus("Đã xóa API key ElevenLabs.");
+            return;
+        }
+        ElevenLabsKeyStatus = "Đang kiểm tra key...";
+        try
+        {
+            var voices = await elevenLabs.ListVoicesAsync(CancellationToken.None);
+            ElevenLabsKeyStatus = $"✔ Đã lưu và kiểm tra (mã hóa theo tài khoản Windows) — tài khoản có {voices.Count} giọng";
+            workspace.SetStatus("Đã lưu API key ElevenLabs. Vào bước 4 tích \"Dùng giọng ElevenLabs\" để chọn giọng.");
+        }
+        catch (UserException ex)
+        {
+            ElevenLabsKeyStatus = "⚠ Đã lưu nhưng chưa dùng được: " + ex.Message;
+        }
+    }
+
+    private void RefreshElevenLabs() =>
+        ElevenLabsKeyStatus = elevenLabs.HasKey ? "✔ Đã lưu (mã hóa theo tài khoản Windows)" : "Chưa nhập";
+
     // ----- Facebook (app Meta) -----
     [ObservableProperty] private string _facebookAppId = facebook.Settings.AppId;
 
@@ -110,6 +146,7 @@ public sealed partial class SettingsViewModel(IBootstrapService bootstrap, IScri
         OnPropertyChanged(nameof(IsReady));
         RefreshTikTok();
         RefreshFacebook();
+        RefreshElevenLabs();
         KeyStatus = KeyText(AiProvider.Claude);
         GeminiKeyStatus = KeyText(AiProvider.Gemini);
     }

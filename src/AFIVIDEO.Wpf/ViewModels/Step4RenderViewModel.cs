@@ -45,7 +45,8 @@ public sealed class StickerItem(Sticker sticker, int width, int height)
 }
 
 public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsService tts, IMediaService media,
-    ISoundLibrary soundLibrary, IStickerLibrary stickerLibrary, IDialogService dialogs, Workspace workspace, AppPaths paths)
+    ISoundLibrary soundLibrary, IStickerLibrary stickerLibrary, IDialogService dialogs, Workspace workspace, AppPaths paths,
+    IElevenLabs elevenLabs, OutputFolderStore outputFolder)
     : ObservableObject, IProjectStep
 {
     /// <summary>Khung xem trước nhãn dán: 1080x1920 thu nhỏ 1/5.</summary>
@@ -259,6 +260,68 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
 
     [ObservableProperty] private string _voice = "Hải Đăng";
     [ObservableProperty] private double _voiceSpeed = 1.0;
+
+    // ----- Giọng ElevenLabs -----
+    public Option[] ElevenLabsModels { get; } =
+    [
+        new(ElevenLabsVoices.ModelV4, "Eleven v4 — mới nhất, chất lượng cao nhất"),
+        new(ElevenLabsVoices.ModelV3, "Eleven v3 — thế hệ trước, tự nhiên"),
+        new(ElevenLabsVoices.ModelFlash, "Flash v2.5 — nhanh, rẻ một nửa"),
+    ];
+
+    public ObservableCollection<ElevenLabsVoice> ElevenVoices { get; } = [];
+
+    [ObservableProperty] private bool _useElevenLabs;
+    [ObservableProperty] private string? _elevenLabsVoiceId;
+    [ObservableProperty] private string _elevenLabsModel = ElevenLabsVoices.DefaultModel;
+    [ObservableProperty] private string _elevenLabsStatus = "";
+    [ObservableProperty] private bool _elevenLabsLoading;
+    private string _elevenLabsVoiceName = "";
+    private bool _elevenVoicesLoaded;
+
+    partial void OnUseElevenLabsChanged(bool value)
+    {
+        if (value && !_elevenVoicesLoaded && !ElevenLabsLoading)
+            _ = LoadElevenVoicesAsync();
+    }
+
+    [RelayCommand]
+    private Task RefreshElevenVoicesAsync() => LoadElevenVoicesAsync();
+
+    private async Task LoadElevenVoicesAsync()
+    {
+        if (!elevenLabs.HasKey)
+        {
+            ElevenLabsStatus = "Chưa nhập API key ElevenLabs — vào ⚙ Cài đặt để nhập.";
+            return;
+        }
+        ElevenLabsLoading = true;
+        ElevenLabsStatus = "Đang tải danh sách giọng...";
+        try
+        {
+            var voices = await elevenLabs.ListVoicesAsync(CancellationToken.None);
+            var keep = ElevenLabsVoiceId;
+            ElevenVoices.Clear();
+            foreach (var v in voices)
+                ElevenVoices.Add(v);
+            _elevenVoicesLoaded = true;
+            ElevenLabsVoiceId = voices.Any(v => v.Id == keep) ? keep : voices.FirstOrDefault()?.Id;
+            ElevenLabsStatus = voices.Count > 0
+                ? $"{voices.Count} giọng trong tài khoản. Thêm giọng tiếng Việt từ Voice Library trên elevenlabs.io rồi bấm ⟳."
+                : "Tài khoản chưa có giọng nào. Thêm giọng từ Voice Library trên elevenlabs.io rồi bấm ⟳.";
+        }
+        catch (UserException ex) { ElevenLabsStatus = "⚠ " + ex.Message; }
+        finally { ElevenLabsLoading = false; }
+    }
+
+    /// <summary>Tên giọng gửi cho bộ đọc theo lựa chọn hiện tại.</summary>
+    private string CurrentTtsVoice() => UseElevenLabs
+        ? ElevenLabsVoices.Encode(ElevenLabsModel, ElevenLabsVoiceId ?? "")
+        : Voice;
+
+    private string VoiceName => UseElevenLabs
+        ? ElevenVoices.FirstOrDefault(v => v.Id == ElevenLabsVoiceId)?.Name ?? _elevenLabsVoiceName
+        : Voice;
     [ObservableProperty] private int _variety = 50;
     [ObservableProperty] private int _videoCount = 1;
     [ObservableProperty] private VideoLayout _layout;
@@ -271,6 +334,64 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     [ObservableProperty] private string _watermarkText = "";
     public int WatermarkMaxLength => FfmpegVideoComposer.WatermarkMaxLength;
     [ObservableProperty] private double _progress;
+
+    // ----- Nơi lưu video -----
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveFolderText), nameof(HasSaveFolder), nameof(OutputsHint))]
+    private string? _saveFolder = outputFolder.Folder;
+
+    public bool HasSaveFolder => SaveFolder is not null;
+
+    public string OutputsHint => SaveFolder is null
+        ? "Toàn bộ video thành phẩm đã được lưu trong máy. Bạn có thể xem ngay, mở thư mục hoặc tải về chỗ khác."
+        : $"Video dựng xong được lưu vào {SaveFolder}. Bạn có thể xem ngay hoặc mở thư mục.";
+
+    public string SaveFolderText => SaveFolder ?? "Chưa chọn — video chỉ lưu trong thư mục của app";
+
+    [RelayCommand]
+    private void ChooseSaveFolder()
+    {
+        if (dialogs.PickFolder("Chọn thư mục lưu video thành phẩm") is not { } folder)
+            return;
+        try
+        {
+            outputFolder.Folder = folder;
+            SaveFolder = outputFolder.Folder;
+            workspace.SetStatus($"Từ giờ video thành phẩm sẽ được lưu vào {SaveFolder}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            dialogs.ShowError($"Không lưu được lựa chọn: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSaveFolder()
+    {
+        try { outputFolder.Folder = null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { dialogs.ShowError(ex.Message); return; }
+        SaveFolder = null;
+        workspace.SetStatus("Video thành phẩm chỉ lưu trong thư mục của app.");
+    }
+
+    /// <summary>Chép video vừa dựng ra thư mục người dùng chọn; lỗi thì báo nhưng không dừng đợt dựng.</summary>
+    private string? CopyToSaveFolder(string file, string? folder)
+    {
+        if (folder is null)
+            return null;
+        try
+        {
+            return OutputFolderStore.CopyInto(file, folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            workspace.Log(ex);
+            _copyError ??= $"Không chép được video vào {folder}: {ex.Message}\nVideo vẫn có trong thư mục của app (bấm \"Mở Thư Mục Video\" hoặc \"Tải Video\").";
+            return null;
+        }
+    }
+
+    private string? _copyError;
     [ObservableProperty] private string _progressText = "";
 
     [RelayCommand]
@@ -279,10 +400,10 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
         try
         {
             workspace.SetStatus("Đang tạo giọng nghe thử...");
-            var file = await tts.SynthesizeAsync("Xin chào các bạn, đây là giọng đọc thử của mình.", Voice, ct);
+            var file = await tts.SynthesizeAsync("Xin chào các bạn, đây là giọng đọc thử của mình.", CurrentTtsVoice(), ct);
             _player.Open(new Uri(file));
             _player.Play();
-            workspace.SetStatus($"Đang phát giọng {Voice}");
+            workspace.SetStatus($"Đang phát giọng {VoiceName}");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -387,6 +508,9 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
 
             var count = snapshot.Render.VideoCount;
             var firstOfBatch = true;
+            var saveFolder = SaveFolder;
+            string? lastCopy = null;
+            _copyError = null;
             for (var i = 0; i < count; i++)
             {
                 var number = i;
@@ -400,6 +524,7 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
                 });
                 var file = await Task.Run(() => composer.ComposeAsync(snapshot, scripts[number % scripts.Count], number, report, ct), ct);
                 finished = true;
+                lastCopy = CopyToSaveFolder(file, saveFolder) ?? lastCopy;
                 if (snapshot.Id == _projectId)
                 {
                     // Video đầu tiên của đợt mới xong thì ẩn các video đợt trước (file vẫn giữ trong thư mục).
@@ -410,7 +535,11 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
                 }
             }
             Progress = 100;
-            ProgressText = $"🔥 Đã ra lò {count} video";
+            ProgressText = $"🔥 Đã ra lò {count} video" + (lastCopy is not null ? $" — đã lưu vào {saveFolder}" : "");
+            if (lastCopy is not null)
+                workspace.SetStatus($"Đã lưu video vào {saveFolder}");
+            if (_copyError is not null)
+                dialogs.ShowError(_copyError);
             if (snapshot.Id == _projectId)
                 await workspace.SaveAsync(); // Ghi nhớ đợt mới để lần mở sau chỉ hiện đợt này.
         }
@@ -484,8 +613,14 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     [RelayCommand]
     private void OpenFolder()
     {
-        Directory.CreateDirectory(paths.Renders(_projectId));
-        dialogs.Open(paths.Renders(_projectId));
+        var folder = SaveFolder ?? paths.Renders(_projectId);
+        try { Directory.CreateDirectory(folder); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            dialogs.ShowError($"Không mở được {folder}: {ex.Message}");
+            return;
+        }
+        dialogs.Open(folder);
     }
 
     private void ShowError(Exception ex)
@@ -503,6 +638,12 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
         var r = project.Render;
         Voice = Voices.Any(v => (string)v.Value == r.Voice) ? r.Voice : "Hải Đăng";
         VoiceSpeed = r.VoiceSpeed;
+        ElevenLabsModel = ElevenLabsModels.Any(m => (string)m.Value == r.ElevenLabsModel) ? r.ElevenLabsModel : ElevenLabsVoices.DefaultModel;
+        _elevenLabsVoiceName = r.ElevenLabsVoiceName;
+        if (r.ElevenLabsVoiceId.Length > 0 && ElevenVoices.All(v => v.Id != r.ElevenLabsVoiceId))
+            ElevenVoices.Add(new ElevenLabsVoice(r.ElevenLabsVoiceId, r.ElevenLabsVoiceName.Length > 0 ? r.ElevenLabsVoiceName : r.ElevenLabsVoiceId, ""));
+        ElevenLabsVoiceId = r.ElevenLabsVoiceId.Length > 0 ? r.ElevenLabsVoiceId : null;
+        UseElevenLabs = r.UseElevenLabs;
         Variety = r.Variety;
         VideoCount = r.VideoCount;
         Layout = r.Layout;
@@ -558,6 +699,10 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     {
         Voice = Voice,
         VoiceSpeed = VoiceSpeed,
+        UseElevenLabs = UseElevenLabs,
+        ElevenLabsVoiceId = ElevenLabsVoiceId ?? "",
+        ElevenLabsVoiceName = ElevenLabsVoiceId is null ? "" : ElevenVoices.FirstOrDefault(v => v.Id == ElevenLabsVoiceId)?.Name ?? _elevenLabsVoiceName,
+        ElevenLabsModel = ElevenLabsModel,
         Variety = Variety,
         VideoCount = Math.Clamp(VideoCount, 1, 50),
         Layout = Layout,

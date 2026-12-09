@@ -55,6 +55,22 @@ public partial class SettingsView : UserControl
             vm.SaveTikTok("");
     }
 
+    private async void OnSaveElevenLabsKey(object sender, RoutedEventArgs e)
+    {
+        if (ElevenLabsKeyBox.Password.Length > 0 && DataContext is SettingsViewModel vm)
+        {
+            var key = ElevenLabsKeyBox.Password;
+            ElevenLabsKeyBox.Clear();
+            await vm.SaveElevenLabsKeyAsync(key);
+        }
+    }
+
+    private async void OnClearElevenLabsKey(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            await vm.SaveElevenLabsKeyAsync("");
+    }
+
     private async void OnClearKey(object sender, RoutedEventArgs e)
     {
         if (DataContext is SettingsViewModel vm)

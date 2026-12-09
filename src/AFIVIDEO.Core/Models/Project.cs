@@ -131,6 +131,21 @@ public sealed class RenderConfig
 {
     public string Voice { get; set; } = "Hải Đăng";
     public double VoiceSpeed { get; set; } = 1.0;
+
+    /// <summary>Đọc bằng giọng ElevenLabs (cần API key) thay cho giọng VieNeu cài trên máy.</summary>
+    public bool UseElevenLabs { get; set; }
+    public string ElevenLabsVoiceId { get; set; } = "";
+    public string ElevenLabsVoiceName { get; set; } = "";
+    public string ElevenLabsModel { get; set; } = ElevenLabsVoices.DefaultModel;
+
+    /// <summary>Giọng đang chọn đọc được thẻ cảm xúc [..] (ElevenLabs v3/v4); giọng khác thì bỏ thẻ trước khi đọc.</summary>
+    public bool VoiceReadsAudioTags() => UseElevenLabs && ElevenLabsVoices.SupportsAudioTags(ElevenLabsModel);
+
+    /// <summary>Tên giọng truyền cho ITtsService: giọng VieNeu, hoặc "elevenlabs:model/voiceId".</summary>
+    public string TtsVoice() => UseElevenLabs
+        ? ElevenLabsVoices.Encode(ElevenLabsModel, ElevenLabsVoiceId)
+        : Voice;
+
     public int Variety { get; set; } = 50;
     public int VideoCount { get; set; } = 1;
     public VideoLayout Layout { get; set; } = VideoLayout.Fill;
@@ -143,6 +158,7 @@ public sealed class RenderConfig
     /// <summary>Chữ mờ (tên người dùng) trôi ngẫu nhiên khắp video để chống người khác lấy lại video.</summary>
     public bool WatermarkEnabled { get; set; }
     public string WatermarkText { get; set; } = "";
+
     public bool SfxEnabled { get; set; } = true;
     public SfxMode SfxMode { get; set; } = SfxMode.All;
     public List<string> SfxSelected { get; set; } = [];

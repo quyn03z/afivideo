@@ -31,6 +31,8 @@ public sealed class FfmpegVideoComposer(AppPaths paths, ITtsService tts, ISoundL
         try
         {
             // 1. Giọng đọc: thời lượng đo được là chuẩn cho toàn bộ video.
+            var ttsVoice = project.Render.TtsVoice();
+            var readsTags = project.Render.VoiceReadsAudioTags();
             var timed = new List<TimedSentence>();
             var voice = Path.Combine(work, "voice.raw");
             await using (var output = File.Create(voice))
@@ -38,12 +40,14 @@ public sealed class FfmpegVideoComposer(AppPaths paths, ITtsService tts, ISoundL
                 for (var i = 0; i < sentences.Count; i++)
                 {
                     progress.Report(new(30.0 * i / sentences.Count, $"Đọc câu {i + 1}/{sentences.Count}"));
-                    var wav = await tts.SynthesizeAsync(sentences[i], project.Render.Voice, ct).ConfigureAwait(false);
+                    // Thẻ cảm xúc [..] chỉ gửi cho giọng hiểu được; phụ đề luôn bỏ thẻ.
+                    var spoken = readsTags ? sentences[i] : ScriptText.StripTags(sentences[i]);
+                    var wav = await tts.SynthesizeAsync(spoken, ttsVoice, ct).ConfigureAwait(false);
                     var samples = await ProcessVoiceAsync(wav, project.Render, ct).ConfigureAwait(false);
                     var frames = Math.Max(1, (int)Math.Ceiling(samples.Length / 2.0 / SamplesPerFrame));
                     await output.WriteAsync(samples, ct).ConfigureAwait(false);
                     await output.WriteAsync(new byte[frames * SamplesPerFrame * 2 - samples.Length], ct).ConfigureAwait(false);
-                    timed.Add(new TimedSentence(sentences[i], frames));
+                    timed.Add(new TimedSentence(ScriptText.StripTags(sentences[i]), frames));
                 }
             }
 

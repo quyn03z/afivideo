@@ -58,6 +58,18 @@
         </Border>
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="🎙 API key ElevenLabs (giọng đọc)" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding ElevenLabsKeyStatus}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Xóa key" Click="OnClearElevenLabsKey" Margin="8,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="Lưu key" Click="OnSaveElevenLabsKey" Margin="8,0,0,0" />
+                    <PasswordBox x:Name="ElevenLabsKeyBox" AutomationProperties.Name="API key ElevenLabs" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Hint}" Text="Lấy key tại elevenlabs.io → Developers → API Keys (bật quyền Text to Speech và Voices: Read). Sau khi lưu, vào bước 4 tích &quot;Dùng giọng ElevenLabs&quot; để chọn giọng. Khi dựng video, chữ của kịch bản được gửi tới ElevenLabs và trừ credit theo số ký tự; câu đã đọc được lưu lại trên máy nên dựng lại không tốn thêm. Video không được gửi đi." />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="🛒 TikTok Shop (đăng video gắn giỏ hàng)" Style="{StaticResource Title}" />
                 <TextBlock Text="{Binding TikTokStatus}" Margin="0,0,0,4" TextWrapping="Wrap" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"

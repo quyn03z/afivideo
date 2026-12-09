@@ -32,6 +32,17 @@ public interface ITtsService
     Task<string> SynthesizeAsync(string text, string voice, CancellationToken ct);
 }
 
+/// <summary>Tài khoản ElevenLabs: API key (mã hóa trên máy) và danh sách giọng.</summary>
+public interface IElevenLabs
+{
+    bool HasKey { get; }
+
+    /// <param name="key">Chuỗi rỗng hoặc null = xóa key.</param>
+    void SaveKey(string? key);
+
+    Task<IReadOnlyList<ElevenLabsVoice>> ListVoicesAsync(CancellationToken ct);
+}
+
 public interface IScriptService
 {
     Task<ScriptResult> GenerateAsync(Project project, IProgress<WorkProgress> progress, CancellationToken ct);
