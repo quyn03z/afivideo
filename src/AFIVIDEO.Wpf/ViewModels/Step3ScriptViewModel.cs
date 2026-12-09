@@ -143,7 +143,7 @@ public sealed partial class Step3ScriptViewModel : ObservableObject, IProjectSte
     [RelayCommand(CanExecute = nameof(HasScripts))]
     private void Clear()
     {
-        if (_dialogs.Confirm($"Xóa cả {Scripts.Count} kịch bản?"))
+        if (_dialogs.Confirm($"Xóa cả {Scripts.Count} kịch bản?", "Xóa", danger: true))
             Scripts.Clear();
     }
 

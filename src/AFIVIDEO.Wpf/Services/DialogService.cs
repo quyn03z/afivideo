@@ -1,3 +1,4 @@
+using AFIVIDEO.Wpf.Views;
 using System.Diagnostics;
 using System.Windows;
 using Microsoft.Win32;
@@ -9,8 +10,10 @@ public interface IDialogService
     IReadOnlyList<string> PickFiles(string title, string filter);
     string? PickFolder(string title);
     string? PickSaveFile(string title, string fileName, string filter);
-    bool Confirm(string message);
+    /// <param name="danger">Hỏi trước khi xóa: nút chính màu đỏ, mặc định chọn nút Hủy.</param>
+    bool Confirm(string message, string yes = "Đồng ý", string no = "Hủy", bool danger = false);
     void ShowError(string message);
+    void ShowInfo(string message);
     void Open(string path);
 }
 
@@ -34,11 +37,12 @@ public sealed class DialogService : IDialogService
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
-    public bool Confirm(string message) =>
-        MessageBox.Show(message, "AFIVIDEO", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+    public bool Confirm(string message, string yes = "Đồng ý", string no = "Hủy", bool danger = false) =>
+        AppDialog.Show(message, danger ? DialogKind.Danger : DialogKind.Question, primary: yes, secondary: no);
 
-    public void ShowError(string message) =>
-        MessageBox.Show(message, "AFIVIDEO", MessageBoxButton.OK, MessageBoxImage.Warning);
+    public void ShowError(string message) => AppDialog.Show(message, DialogKind.Warning);
+
+    public void ShowInfo(string message) => AppDialog.Show(message, DialogKind.Info);
 
     public void Open(string path)
     {

@@ -46,7 +46,7 @@ public sealed class StickerItem(Sticker sticker, int width, int height)
 
 public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsService tts, IMediaService media,
     ISoundLibrary soundLibrary, IStickerLibrary stickerLibrary, IDialogService dialogs, Workspace workspace, AppPaths paths,
-    IElevenLabs elevenLabs, OutputFolderStore outputFolder)
+    IElevenLabs elevenLabs)
     : ObservableObject, IProjectStep
 {
     /// <summary>Khung xem trước nhãn dán: 1080x1920 thu nhỏ 1/5.</summary>
@@ -138,7 +138,7 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     [RelayCommand]
     private async Task DeleteStickerAsync(StickerItem? item)
     {
-        if (item is not { IsCustom: true } || !dialogs.Confirm($"Xóa nhãn dán \"{item.Name}\" khỏi kho?"))
+        if (item is not { IsCustom: true } || !dialogs.Confirm($"Xóa nhãn dán \"{item.Name}\" khỏi kho?", "Xóa", danger: true))
             return;
         try
         {
@@ -335,63 +335,6 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     public int WatermarkMaxLength => FfmpegVideoComposer.WatermarkMaxLength;
     [ObservableProperty] private double _progress;
 
-    // ----- Nơi lưu video -----
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SaveFolderText), nameof(HasSaveFolder), nameof(OutputsHint))]
-    private string? _saveFolder = outputFolder.Folder;
-
-    public bool HasSaveFolder => SaveFolder is not null;
-
-    public string OutputsHint => SaveFolder is null
-        ? "Toàn bộ video thành phẩm đã được lưu trong máy. Bạn có thể xem ngay, mở thư mục hoặc tải về chỗ khác."
-        : $"Video dựng xong được lưu vào {SaveFolder}. Bạn có thể xem ngay hoặc mở thư mục.";
-
-    public string SaveFolderText => SaveFolder ?? "Chưa chọn — video chỉ lưu trong thư mục của app";
-
-    [RelayCommand]
-    private void ChooseSaveFolder()
-    {
-        if (dialogs.PickFolder("Chọn thư mục lưu video thành phẩm") is not { } folder)
-            return;
-        try
-        {
-            outputFolder.Folder = folder;
-            SaveFolder = outputFolder.Folder;
-            workspace.SetStatus($"Từ giờ video thành phẩm sẽ được lưu vào {SaveFolder}");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            dialogs.ShowError($"Không lưu được lựa chọn: {ex.Message}");
-        }
-    }
-
-    [RelayCommand]
-    private void ClearSaveFolder()
-    {
-        try { outputFolder.Folder = null; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { dialogs.ShowError(ex.Message); return; }
-        SaveFolder = null;
-        workspace.SetStatus("Video thành phẩm chỉ lưu trong thư mục của app.");
-    }
-
-    /// <summary>Chép video vừa dựng ra thư mục người dùng chọn; lỗi thì báo nhưng không dừng đợt dựng.</summary>
-    private string? CopyToSaveFolder(string file, string? folder)
-    {
-        if (folder is null)
-            return null;
-        try
-        {
-            return OutputFolderStore.CopyInto(file, folder);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        {
-            workspace.Log(ex);
-            _copyError ??= $"Không chép được video vào {folder}: {ex.Message}\nVideo vẫn có trong thư mục của app (bấm \"Mở Thư Mục Video\" hoặc \"Tải Video\").";
-            return null;
-        }
-    }
-
-    private string? _copyError;
     [ObservableProperty] private string _progressText = "";
 
     [RelayCommand]
@@ -449,7 +392,7 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     [RelayCommand]
     private async Task DeleteSoundAsync(SoundItem? item)
     {
-        if (item is not { IsCustom: true } || !dialogs.Confirm($"Xóa sound \"{item.Name}\" khỏi kho?"))
+        if (item is not { IsCustom: true } || !dialogs.Confirm($"Xóa sound \"{item.Name}\" khỏi kho?", "Xóa", danger: true))
             return;
         try
         {
@@ -508,9 +451,6 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
 
             var count = snapshot.Render.VideoCount;
             var firstOfBatch = true;
-            var saveFolder = SaveFolder;
-            string? lastCopy = null;
-            _copyError = null;
             for (var i = 0; i < count; i++)
             {
                 var number = i;
@@ -524,7 +464,6 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
                 });
                 var file = await Task.Run(() => composer.ComposeAsync(snapshot, scripts[number % scripts.Count], number, report, ct), ct);
                 finished = true;
-                lastCopy = CopyToSaveFolder(file, saveFolder) ?? lastCopy;
                 if (snapshot.Id == _projectId)
                 {
                     // Video đầu tiên của đợt mới xong thì ẩn các video đợt trước (file vẫn giữ trong thư mục).
@@ -535,11 +474,7 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
                 }
             }
             Progress = 100;
-            ProgressText = $"🔥 Đã ra lò {count} video" + (lastCopy is not null ? $" — đã lưu vào {saveFolder}" : "");
-            if (lastCopy is not null)
-                workspace.SetStatus($"Đã lưu video vào {saveFolder}");
-            if (_copyError is not null)
-                dialogs.ShowError(_copyError);
+            ProgressText = $"🔥 Đã ra lò {count} video";
             if (snapshot.Id == _projectId)
                 await workspace.SaveAsync(); // Ghi nhớ đợt mới để lần mở sau chỉ hiện đợt này.
         }
@@ -582,6 +517,15 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
         }
     }
 
+    /// <summary>Bỏ khỏi danh sách các video đã bị xóa (vd. dọn ở trang Thống kê).</summary>
+    public void RemoveMissingOutputs()
+    {
+        foreach (var item in Outputs.Where(o => !File.Exists(o.FilePath)).ToList())
+            Outputs.Remove(item);
+        OnPropertyChanged(nameof(HasOutputs));
+        OnPropertyChanged(nameof(OutputsHeader));
+    }
+
     private void AddOutput(string path, bool atTop)
     {
         var item = new OutputFile(path);
@@ -613,7 +557,7 @@ public sealed partial class Step4RenderViewModel(IVideoComposer composer, ITtsSe
     [RelayCommand]
     private void OpenFolder()
     {
-        var folder = SaveFolder ?? paths.Renders(_projectId);
+        var folder = paths.Renders(_projectId);
         try { Directory.CreateDirectory(folder); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

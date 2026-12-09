@@ -32,7 +32,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IProjectRepository repository, IDialogService dialogs, Workspace workspace,
         Step1ProjectViewModel step1, Step2SourceViewModel step2, Step3ScriptViewModel step3,
-        Step4RenderViewModel step4, SettingsViewModel settings, PublishViewModel publish, FacebookPublishViewModel facebook)
+        Step4RenderViewModel step4, SettingsViewModel settings, PublishViewModel publish, FacebookPublishViewModel facebook,
+        StatisticsViewModel statistics)
     {
         _repository = repository;
         _dialogs = dialogs;
@@ -52,7 +53,15 @@ public sealed partial class MainViewModel : ObservableObject
         _selectedNav = NavItems[0];
         _videoSection = new("🎬", "Tạo video", null);
         _settingsSection = new("⚙", "Cài đặt", settings);
-        Sections = [_videoSection, new("📅", "Đăng TikTok", publish), new("📘", "Đăng Facebook", facebook), _settingsSection];
+        _statistics = statistics;
+        Sections = [new("📊", "Thống kê", statistics), _videoSection, new("📅", "Đăng TikTok", publish), new("📘", "Đăng Facebook", facebook), _settingsSection];
+        statistics.OpenProject = async id =>
+        {
+            await OpenAsync(id);
+            SelectedSection = _videoSection;
+            SelectedNav = NavItems[0];
+        };
+        statistics.VideosDeleted = step4.RemoveMissingOutputs;
         _selectedSection = _videoSection;
         workspace.OpenSettings = () => SelectedSection = _settingsSection;
         workspace.ProductName = () => step1.ProductName;
@@ -68,6 +77,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     private readonly SectionItem _videoSection;
+    private readonly StatisticsViewModel _statistics;
+
+    /// <summary>Mở trang Thống kê thì đọc lại số liệu mới nhất.</summary>
+    partial void OnSelectedSectionChanged(SectionItem value)
+    {
+        if (value.Page == _statistics)
+            _ = _statistics.RefreshAsync();
+    }
     private readonly SectionItem _settingsSection;
 
     public ObservableCollection<NavItem> NavItems { get; }

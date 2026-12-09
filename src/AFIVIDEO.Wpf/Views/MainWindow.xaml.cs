@@ -31,12 +31,11 @@ public partial class MainWindow : Window
         _closing = true;
         await Dispatcher.Yield(); // Close() không được gọi lại khi sự kiện Closing chưa xong.
         _canClose = await _viewModel.TrySaveAsync()
-            || MessageBox.Show(this, "Chưa lưu được dự án. Vẫn thoát?", "AFIVIDEO",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+            || AppDialog.Show("Chưa lưu được dự án. Vẫn thoát?", DialogKind.Warning, primary: "Vẫn thoát", secondary: "Ở lại", owner: this);
         if (_canClose && await _viewModel.CountWaitingPostsAsync() is > 0 and var waiting)
-            _canClose = MessageBox.Show(this,
+            _canClose = AppDialog.Show(
                 $"Còn {waiting} bài đang chờ app gửi đi (TikTok, hoặc Facebook hẹn sát giờ). App phải đang mở thì mới đăng đúng giờ (có thể thu nhỏ cửa sổ). Bài Facebook đã hẹn giờ trên Facebook thì không ảnh hưởng.\n\nVẫn thoát? Lần mở sau, các bài lỡ giờ sẽ được dời lịch.",
-                "AFIVIDEO", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+                DialogKind.Warning, "Còn bài chờ đăng", primary: "Vẫn thoát", secondary: "Ở lại", owner: this);
         _closing = false;
         if (_canClose)
             Close();

@@ -37,7 +37,9 @@ public partial class App : Application
                 .AddSingleton<IBootstrapService, BootstrapService>()
                 .AddSingleton<IMediaService, FfmpegMediaService>()
                 .AddSingleton<VieNeuTtsService>()
-                .AddSingleton<OutputFolderStore>()
+                .AddSingleton<RenderLibrary>()
+                .AddSingleton(sp => new StatisticsViewModel(sp.GetRequiredService<RenderLibrary>(), sp.GetRequiredService<IPublishQueue>(),
+                    sp.GetRequiredKeyedService<IPublishQueue>("facebook"), sp.GetRequiredService<IDialogService>(), sp.GetRequiredService<Workspace>()))
                 .AddSingleton(_ => new ElevenLabsClient(_paths, new DpapiSecretStore(_paths, "elevenlabs.key")))
                 .AddSingleton<IElevenLabs>(sp => sp.GetRequiredService<ElevenLabsClient>())
                 .AddSingleton<ITtsService, TtsRouter>()
@@ -108,7 +110,12 @@ public partial class App : Application
     private void Report(Exception ex)
     {
         new Workspace(_paths).Log(ex);
-        MessageBox.Show($"Đã xảy ra lỗi:\n{ex.Message}\n\nChi tiết trong: {_paths.Logs}", "AFIVIDEO",
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        var text = $"{ex.Message}\n\nChi tiết trong: {_paths.Logs}";
+        try { AppDialog.Show(text, DialogKind.Error); }
+        catch (Exception dialogError) when (dialogError is InvalidOperationException or System.Windows.Markup.XamlParseException)
+        {
+            // Lỗi xảy ra khi giao diện chưa sẵn sàng: dùng hộp thoại của Windows.
+            MessageBox.Show("Đã xảy ra lỗi:\n" + text, "AFIVIDEO", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }

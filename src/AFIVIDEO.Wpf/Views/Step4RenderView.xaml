@@ -293,19 +293,6 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <Border Style="{StaticResource Inner}" Margin="0,14,0,0" Padding="16,12">
-                <StackPanel>
-                    <TextBlock Text="💾 Nơi lưu video thành phẩm" FontWeight="SemiBold" />
-                    <DockPanel Margin="0,8,0,0">
-                        <Button DockPanel.Dock="Right" Content="Bỏ chọn" Command="{Binding ClearSaveFolderCommand}" Margin="8,0,0,0"
-                                Visibility="{Binding HasSaveFolder, Converter={StaticResource BoolToVis}}" ToolTip="Chỉ lưu trong thư mục của app" />
-                        <Button DockPanel.Dock="Right" Content="📁 Chọn thư mục..." Command="{Binding ChooseSaveFolderCommand}" Margin="8,0,0,0" />
-                        <TextBox Text="{Binding SaveFolderText, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="Nơi lưu video thành phẩm" ToolTip="{Binding SaveFolderText}" />
-                    </DockPanel>
-                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
-                               Text="Mỗi video dựng xong được tự lưu vào thư mục này. App nhớ lựa chọn cho các lần sau và cho mọi công thức. App vẫn giữ một bản riêng để xem lại và lên lịch đăng." />
-                </StackPanel>
-            </Border>
             <DockPanel Margin="0,14,0,0">
                 <Button DockPanel.Dock="Right" Content="Hủy" Command="{Binding RenderCancelCommand}" Margin="10,0,0,0" VerticalAlignment="Stretch" />
                 <Button Style="{StaticResource FireButton}" Content="🔥 Xào &amp; Ra Lò" Command="{Binding RenderCommand}" Padding="14" FontSize="16" />
@@ -317,7 +304,7 @@
                     <Button DockPanel.Dock="Right" Content="📂 Mở Thư Mục Video" Command="{Binding OpenFolderCommand}" Foreground="#FDBA74" FontWeight="SemiBold" Padding="16,10" VerticalAlignment="Center" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding OutputsHeader}" FontSize="17" FontWeight="Bold" Foreground="#34D399" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{Binding OutputsHint}" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource Hint}" Text="Toàn bộ video thành phẩm đã được lưu trong máy. Bạn có thể xem ngay, mở thư mục hoặc tải về chỗ khác." />
                     </StackPanel>
                 </DockPanel>
             </Border>

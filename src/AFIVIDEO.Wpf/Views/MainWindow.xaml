@@ -11,6 +11,7 @@
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:PublishViewModel}"><v:PublishView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:FacebookPublishViewModel}"><v:FacebookPublishView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StatisticsViewModel}"><v:StatisticsView /></DataTemplate>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Modifiers="Ctrl" Key="S" Command="{Binding SaveCommand}" />

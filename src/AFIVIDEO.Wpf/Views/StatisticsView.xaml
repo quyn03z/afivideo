@@ -1,0 +1,118 @@
+<UserControl x:Class="AFIVIDEO.Wpf.Views.StatisticsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <Style x:Key="StatCard" TargetType="Border" BasedOn="{StaticResource Inner}">
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Padding" Value="18,14" />
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,6,0,2" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="⟳ Làm mới" Command="{Binding RefreshCommand}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Periods}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Period}"
+                              Width="160" VerticalAlignment="Center" AutomationProperties.Name="Khoảng thời gian thống kê" />
+                    <TextBlock DockPanel.Dock="Right" Text="Thời gian:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource Muted}" />
+                    <StackPanel>
+                        <TextBlock Text="📊 Thống kê xào video" Style="{StaticResource Title}" Margin="0" />
+                        <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+                <UniformGrid Columns="4" Margin="0,18,-12,0">
+                    <Border Style="{StaticResource StatCard}">
+                        <StackPanel>
+                            <TextBlock Text="📋 Công thức" Foreground="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding ProjectCount}" Style="{StaticResource StatValue}" Foreground="#2FD8F0" />
+                            <TextBlock Text="Đã lưu trong app" Style="{StaticResource Hint}" Margin="0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatCard}">
+                        <StackPanel>
+                            <TextBlock Text="🎬 Video đã xào" Foreground="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding VideoCount}" Style="{StaticResource StatValue}" Foreground="{StaticResource Accent}" />
+                            <TextBlock Text="{Binding VideoSubtitle}" Style="{StaticResource Hint}" Margin="0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatCard}">
+                        <StackPanel>
+                            <TextBlock Text="⏱ Tổng thời lượng" Foreground="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding DurationText}" Style="{StaticResource StatValue}" Foreground="#34D399" />
+                            <TextBlock Text="Của các video đang lọc" Style="{StaticResource Hint}" Margin="0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatCard}">
+                        <StackPanel>
+                            <TextBlock Text="💾 Dung lượng" Foreground="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding SizeText}" Style="{StaticResource StatValue}" Foreground="#A78BFA" />
+                            <TextBlock Text="{Binding SizeSubtitle}" Style="{StaticResource Hint}" Margin="0" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="🧹 Dọn video cũ" Style="{StaticResource Title}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource FireButton}" Content="🗑 Dọn tất cả công thức" Command="{Binding CleanupAllCommand}" Margin="10,0,0,0" Padding="14,8" />
+                    <ComboBox ItemsSource="{Binding CleanupChoices}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding CleanupKeep}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Cách dọn video cũ" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="Xóa video đã xào trong thư mục của app để giải phóng ổ đĩa. Dọn từng công thức bằng nút 🗑 ở bảng bên dưới. App luôn giữ lại video đang chờ đăng TikTok/Facebook, không đụng tới video bạn đã tải về chỗ khác (nút ⬇ Tải Video), và hỏi lại trước khi xóa." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="📋 Theo từng công thức" Style="{StaticResource Title}" />
+                <TextBlock Text="Đang đọc số liệu..." Foreground="{StaticResource Muted}" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8" />
+                <TextBlock Text="Chưa có công thức nào. Tạo công thức ở mục 🎬 Tạo video." Foreground="{StaticResource Muted}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserResizeRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single" Background="Transparent"
+                          RowBackground="Transparent" AlternatingRowBackground="#0F0F12" BorderThickness="0" MaxHeight="560"
+                          AutomationProperties.Name="Thống kê theo công thức">
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#3A1F0F" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Công thức" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="Nguyên liệu" Binding="{Binding Clips}" Width="Auto" />
+                        <DataGridTextColumn Header="Kịch bản" Binding="{Binding Scripts}" Width="Auto" />
+                        <DataGridTextColumn Header="Video đã xào" Binding="{Binding Videos}" Width="Auto" />
+                        <DataGridTextColumn Header="Lần xào gần nhất" Binding="{Binding LastRenderText}" SortMemberPath="LastRender" Width="Auto" />
+                        <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeText}" SortMemberPath="Bytes" Width="Auto" />
+                        <DataGridTemplateColumn Header="" Width="Auto">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Mở" Margin="0,2,6,2" Padding="10,4" ToolTip="Mở công thức ở bước 1"
+                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                        <Button Content="🗑 Dọn" Margin="0,2" Padding="10,4" ToolTip="Dọn video cũ của công thức này (theo lựa chọn ở mục Dọn video cũ)"
+                                                Command="{Binding DataContext.CleanupProjectCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Style="{StaticResource Hint}" Text="Bấm tiêu đề cột để sắp xếp. Cột &quot;Video đã xào&quot; tính theo khoảng thời gian đang chọn; dung lượng là toàn bộ video của công thức trong thư mục của app." />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
