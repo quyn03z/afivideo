@@ -107,7 +107,10 @@ public abstract partial class PublishPageViewModel : ObservableObject
             Videos.Clear();
             foreach (var video in found)
             {
+                // Giữ dòng cũ (caption, sản phẩm đã chọn) chỉ khi thông tin video không đổi; đổi tên sản phẩm ở bước 1 thì dựng lại.
                 var row = old.GetValueOrDefault(video.Path);
+                if (row is not null && row.Video != video)
+                    row = null;
                 if (row is null)
                 {
                     row = new VideoRow(video);

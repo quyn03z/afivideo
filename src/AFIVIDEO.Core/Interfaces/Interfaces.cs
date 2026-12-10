@@ -111,7 +111,7 @@ public interface IPostPublisher
 public interface ITikTokShop : IPostPublisher
 {
     string IPostPublisher.Platform => "TikTok";
-    bool IPostPublisher.DryRun => Settings.DryRun;
+    bool IPostPublisher.DryRun => false; // TikTok luôn đăng thật (đã bỏ chế độ chạy thử)
 
     TikTokSettings Settings { get; }
     bool HasAppSecret { get; }

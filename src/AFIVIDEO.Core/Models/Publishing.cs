@@ -13,6 +13,9 @@ public sealed class ScheduledPost
     public string Caption { get; set; } = "";
     public string? ProductId { get; set; }
     public string? ProductTitle { get; set; }
+
+    /// <summary>TikTok: tên sản phẩm hiện trên nút giỏ hàng dưới video (tối đa 29 ký tự); trống thì rút gọn từ ProductTitle.</summary>
+    public string? AnchorTitle { get; set; }
     public DateTimeOffset ScheduledAt { get; set; }
     public PostStatus Status { get; set; } = PostStatus.Waiting;
     public string? Error { get; set; }
@@ -51,8 +54,6 @@ public sealed class TikTokSettings
     /// <summary>Cổng nhận mã ủy quyền: redirect URL trên Partner Center là http://localhost:{port}/callback.</summary>
     public int CallbackPort { get; set; } = 53682;
 
-    /// <summary>Chạy thử: lịch vẫn chạy nhưng không gửi video lên TikTok.</summary>
-    public bool DryRun { get; set; } = true;
 }
 
 /// <summary>Tài khoản TikTok đã liên kết, lưu mã hóa.</summary>

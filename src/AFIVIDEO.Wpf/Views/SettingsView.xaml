@@ -73,7 +73,7 @@
                 <TextBlock Text="🛒 TikTok Shop (đăng video gắn giỏ hàng)" Style="{StaticResource Title}" />
                 <TextBlock Text="{Binding TikTokStatus}" Margin="0,0,0,4" TextWrapping="Wrap" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
-                           Text="Đăng ký app loại Creator trên partner.tiktokshop.com (khu vực Việt Nam), xin quyền đăng video affiliate (creator.video.write) và đọc showcase. Khai báo Redirect URL bên dưới, rồi copy App Key, App Secret và link ủy quyền (Authorization link) vào đây." />
+                           Text="Tạo app Custom thuộc danh mục Shoppable Content trên partner.tiktokshop.com (Việt Nam), bật quyền creator.video.write, creator.showcase.read/write, creator.affiliate.info. Khai báo Redirect URL bên dưới, rồi copy App Key và App Secret vào đây. Link ủy quyền để trống thì app tự dùng trang ủy quyền creator (shop.tiktok.com/alliance/creator/auth?app_key=...)." />
                 <TextBlock Text="App Key" Style="{StaticResource FieldLabel}" />
                 <TextBox Text="{Binding TikTokAppKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="App Key TikTok Shop" />
                 <TextBlock Text="App Secret (để trống nếu không đổi)" Style="{StaticResource FieldLabel}" />

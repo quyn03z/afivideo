@@ -22,6 +22,13 @@ public sealed partial class VideoRow(VideoCandidate video) : ObservableObject
 
     [ObservableProperty] private ShowcaseProduct? _product;
 
+    /// <summary>TikTok: tên sản phẩm hiện trên nút giỏ hàng dưới video (tối đa 29 ký tự).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AnchorCount))]
+    private string _anchorTitle = "";
+
+    public string AnchorCount => $"{AnchorTitle.Length}/{AFIVIDEO.Core.Publishing.ProductAnchor.Max}";
+
     /// <summary>Facebook: link affiliate đưa vào mô tả reel (mặc định lấy từ bước 1 của dự án).</summary>
     [ObservableProperty] private string _affiliateLink = "";
     /// <summary>Người dùng tự chọn sản phẩm thì lần khớp tự động sau không ghi đè.</summary>
@@ -42,7 +49,9 @@ public sealed class PostRow(ScheduledPost post, bool facebook = false)
         ? Post.AffiliateLink is { Length: > 0 } link
             ? "🔗 " + link + (Post.CommentId is { Length: > 0 } ? "  ·  💬 đã bình luận link" : "")
             : "⚠ Không có link affiliate"
-        : Post.ProductTitle is { Length: > 0 } t ? "🛒 " + t : "⚠ Chưa gắn sản phẩm";
+        : Post.ProductTitle is { Length: > 0 } t
+            ? "🛒 " + t + (Post.AnchorTitle is { Length: > 0 } a ? $"  ·  🏷 \"{a}\"" : "")
+            : "⚠ Chưa gắn sản phẩm";
     public string? Error => Post.Error;
     public bool HasError => !string.IsNullOrEmpty(Post.Error);
     public bool CanCancel => Post.Status is PostStatus.Waiting or PostStatus.Scheduled;

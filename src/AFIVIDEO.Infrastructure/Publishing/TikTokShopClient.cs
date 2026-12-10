@@ -7,6 +7,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AFIVIDEO.Core.Interfaces;
 using AFIVIDEO.Core.Models;
+using AFIVIDEO.Core.Publishing;
+using AFIVIDEO.Infrastructure.Media;
+using AFIVIDEO.Infrastructure.Processes;
 using AFIVIDEO.Infrastructure.Storage;
 
 namespace AFIVIDEO.Infrastructure.Publishing;
@@ -22,6 +25,7 @@ public sealed class TikTokShopClient : ITikTokShop
 
     private readonly AppPaths _paths;
     private readonly HttpClient _http;
+    private readonly EncoderSelector _encoders;
     private readonly SemaphoreSlim _tokenGate = new(1, 1);
     private readonly Lock _lock = new();
     private string? _secret;
@@ -30,6 +34,7 @@ public sealed class TikTokShopClient : ITikTokShop
     {
         _paths = paths;
         _http = http ?? Http;
+        _encoders = new EncoderSelector(paths);
         Settings = ReadJson<TikTokSettings>(SettingsFile) ?? new TikTokSettings();
         _secret = ReadProtected(SecretFile);
         Account = ReadProtected(AccountFile) is { } json ? TryDeserialize<TikTokAccount>(json) : null;
@@ -41,7 +46,8 @@ public sealed class TikTokShopClient : ITikTokShop
 
     public TikTokSettings Settings { get; private set; }
     public bool HasAppSecret => !string.IsNullOrEmpty(_secret);
-    public bool IsConfigured => Settings.AppKey.Length > 0 && HasAppSecret && Settings.AuthorizeUrl.Length > 0;
+    /// <summary>Link ủy quyền để trống thì dùng trang ủy quyền creator dựng từ App Key.</summary>
+    public bool IsConfigured => Settings.AppKey.Length > 0 && HasAppSecret;
     public TikTokAccount? Account { get; private set; }
 
     public void SaveSettings(TikTokSettings settings, string? appSecret)
@@ -65,7 +71,8 @@ public sealed class TikTokShopClient : ITikTokShop
     {
         if (!IsConfigured)
             throw new UserException("Chưa cấu hình TikTok Shop. Vào ⚙ Cài đặt, nhập App Key, App Secret và link ủy quyền.");
-        var url = Settings.AuthorizeUrl;
+        var url = Settings.AuthorizeUrl.Length > 0 ? Settings.AuthorizeUrl
+            : $"{TikTokShopApi.CreatorAuthorizeUrl}?app_key={Uri.EscapeDataString(Settings.AppKey)}";
         return url + (url.Contains('?') ? "&" : "?") + "state=" + Uri.EscapeDataString(state);
     }
 
@@ -96,20 +103,24 @@ public sealed class TikTokShopClient : ITikTokShop
         string? pageToken = null;
         for (var page = 0; page < 20; page++)
         {
-            var query = new Dictionary<string, string> { ["page_size"] = "20" };
+            var query = new Dictionary<string, string>
+            {
+                ["page_size"] = TikTokShopApi.ShowcasePageSize.ToString(CultureInfo.InvariantCulture),
+                ["origin"] = TikTokShopApi.ShowcaseOrigin,
+            };
             if (pageToken is not null)
                 query["page_token"] = pageToken;
             var data = await CallAsync(HttpMethod.Get, TikTokShopApi.ShowcaseProducts, query, null, null, ct).ConfigureAwait(false);
             var items = FindArray(data, "products", "showcase_products", "items") ?? [];
             foreach (var item in items.OfType<JsonObject>())
             {
-                var id = Str(item, "product_id", "id");
+                var id = (item["id"] ?? item["product_id"])?.ToString();
                 var title = Str(item, "title", "product_name", "name");
-                if (id is null || title is null)
+                if (string.IsNullOrEmpty(id) || title is null)
                     continue;
-                result.Add(new ShowcaseProduct(id, title, PriceOf(item), Str(item, "main_image_url", "image_url", "cover_url")));
+                result.Add(new ShowcaseProduct(id, title, PriceOf(item), ImageOf(item)));
             }
-            pageToken = Str(data, "next_page_token", "page_token");
+            pageToken = data["next_page_token"]?.ToString();
             if (string.IsNullOrEmpty(pageToken) || items.Count == 0)
                 break;
         }
@@ -123,10 +134,11 @@ public sealed class TikTokShopClient : ITikTokShop
         if (!File.Exists(post.VideoPath))
             throw new UserException($"Không còn file video: {post.VideoPath}");
 
-        // 1. Tải file video lên.
+        // 1. Tải file video lên (TikTok nhận tối đa 10 MB mỗi lần, file lớn hơn thì nén lại trước).
+        var videoPath = await FitUploadLimitAsync(post.VideoPath, progress, ct).ConfigureAwait(false);
         progress?.Report("Tải video lên TikTok");
         JsonNode upload;
-        await using (var stream = File.OpenRead(post.VideoPath))
+        await using (var stream = File.OpenRead(videoPath))
         {
             using var form = new MultipartFormDataContent();
             var file = new StreamContent(stream);
@@ -134,53 +146,135 @@ public sealed class TikTokShopClient : ITikTokShop
             form.Add(file, TikTokShopApi.UploadField, Path.GetFileName(post.VideoPath));
             upload = await CallAsync(HttpMethod.Post, TikTokShopApi.UploadVideo, null, null, form, ct).ConfigureAwait(false);
         }
-        var videoFileId = Str(upload, "video_file_id", "file_id", "video_id", "id")
+        var fileId = upload["video_file"]?["id"]?.ToString() is { Length: > 0 } id ? id
+            : Str(upload, "file_id", "video_file_id")
             ?? throw new UserException("TikTok không trả về mã file video sau khi tải lên.");
+
+        var title = ProductAnchor.For(post.AnchorTitle, post.ProductTitle);
+        JsonObject ProductLink() => new() { ["product_id"] = post.ProductId, ["title"] = title };
 
         // 2. Kiểm tra trước: video và sản phẩm có hợp lệ để gắn giỏ hàng không.
         progress?.Report("TikTok đang kiểm tra video");
         var task = await CallAsync(HttpMethod.Post, TikTokShopApi.PrecheckCreate, null,
-            new JsonObject { ["video_file_id"] = videoFileId, ["product_id"] = post.ProductId }, null, ct).ConfigureAwait(false);
-        var taskId = Str(task, "task_id", "precheck_task_id", "id");
+            new JsonObject { ["video_info"] = new JsonObject { ["file_id"] = fileId }, ["product_link_info"] = ProductLink() }, null, ct).ConfigureAwait(false);
+        var taskId = Str(task, "task_id");
         if (taskId is not null)
             await WaitPrecheckAsync(taskId, ct).ConfigureAwait(false);
 
         // 3. Đăng bài kèm sản phẩm. Lỗi mạng ở bước này không rõ đã đăng hay chưa, nên không tự thử lại.
         progress?.Report("Đăng bài");
-        var title = post.ProductTitle ?? "";
+        var caption = post.Caption.Length > TikTokShopApi.CaptionMax ? post.Caption[..TikTokShopApi.CaptionMax] : post.Caption;
         var body = new JsonObject
         {
-            ["video_info"] = new JsonObject { ["video_file_id"] = videoFileId, ["caption"] = post.Caption },
-            ["product_link_info"] = new JsonObject
-            {
-                ["product_id"] = post.ProductId,
-                ["title"] = (title.Length > TikTokShopApi.AnchorTitleMax ? title[..TikTokShopApi.AnchorTitleMax] : title).TrimEnd(),
-            },
+            ["video_info"] = new JsonObject { ["file_id"] = fileId, ["title"] = caption },
+            ["product_link_info"] = ProductLink(),
         };
+        string videoId;
         try
         {
             var posted = await CallAsync(HttpMethod.Post, TikTokShopApi.PostVideo, null, body, null, ct).ConfigureAwait(false);
-            return Str(posted, "video_id", "item_id", "id") ?? "";
+            videoId = posted["video"]?["id"]?.ToString() ?? Str(posted, "video_id", "id") ?? "";
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             throw new PostUncertainException("Mất kết nối lúc đăng bài, không rõ TikTok đã nhận chưa. Hãy kiểm tra trên TikTok trước khi đăng lại.", ex);
         }
+
+        // 4. TikTok xử lý bài đăng bất đồng bộ: chờ một lúc để bắt lỗi FAIL; còn PROCESSING thì coi như đã gửi.
+        if (videoId.Length > 0)
+            await WaitPostedAsync(videoId, progress, ct).ConfigureAwait(false);
+        return videoId;
     }
 
     private async Task WaitPrecheckAsync(string taskId, CancellationToken ct)
     {
         for (var i = 0; i < 60; i++)
         {
-            var data = await CallAsync(HttpMethod.Get, TikTokShopApi.PrecheckResult, new() { ["task_id"] = taskId }, null, null, ct).ConfigureAwait(false);
-            var status = (Str(data, "status", "precheck_status", "result") ?? "").ToUpperInvariant();
-            if (status.Contains("FAIL") || status.Contains("REJECT"))
-                throw new UserException("TikTok không cho gắn sản phẩm vào video này: " + (Str(data, "fail_reason", "reason", "message") ?? status));
-            if (status.Contains("SUCCESS") || status.Contains("PASS") || status is "DONE" or "COMPLETED")
+            var data = await CallAsync(HttpMethod.Get, TikTokShopApi.PrecheckResult(taskId), null, null, null, ct).ConfigureAwait(false);
+            var check = data["precheck_task"]?["violation_check_result"] ?? data;
+            var status = (Str(check, "status") ?? "").ToUpperInvariant();
+            if (status.Contains("FAIL"))
+                throw new UserException("TikTok không cho đăng video này kèm sản phẩm: " + Issues(check));
+            if (status.Contains("SUCCESS"))
                 return;
             await Task.Delay(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false);
         }
         throw new UserException("TikTok kiểm tra video quá lâu, sẽ thử lại sau.");
+    }
+
+    private async Task WaitPostedAsync(string videoId, IProgress<string>? progress, CancellationToken ct)
+    {
+        progress?.Report("Chờ TikTok xử lý bài đăng");
+        for (var i = 0; i < 20; i++)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false);
+            JsonNode data;
+            try { data = await CallAsync(HttpMethod.Get, TikTokShopApi.VideoStatus(videoId), null, null, null, ct).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is HttpRequestException or UserException && !ct.IsCancellationRequested)
+            {
+                return; // Bài đã gửi; không đọc được trạng thái thì không coi là lỗi.
+            }
+            var status = (Str(data, "post_status", "posting_status") ?? "").ToUpperInvariant();
+            if (status == "FAIL")
+                throw new UserException("TikTok đã nhận video nhưng đăng thất bại (trạng thái FAIL). Kiểm tra lại video hoặc sản phẩm rồi đăng lại.");
+            if (status == "SUCCESS")
+                return;
+        }
+    }
+
+    /// <summary>Gom các gợi ý sửa lỗi TikTok trả về trong kết quả kiểm tra.</summary>
+    private static string Issues(JsonNode? check)
+    {
+        var lines = (check?["issues"] as JsonArray ?? [])
+            .OfType<JsonObject>()
+            .Select(i => string.Join(" ", new[] { Str(i, "risk", "code"), (i["suggestions"] as JsonArray)?.Select(s => s?.ToString()).FirstOrDefault(s => !string.IsNullOrEmpty(s)) }
+                .Where(s => !string.IsNullOrEmpty(s))))
+            .Where(s => s.Length > 0)
+            .ToList();
+        return lines.Count > 0 ? string.Join("; ", lines) : "vi phạm quy định nội dung.";
+    }
+
+    /// <summary>
+    /// TikTok chỉ nhận file tối đa 10 MB qua API upload thường. File lớn hơn được nén lại (H.264, bitrate tính theo
+    /// thời lượng) vào thư mục cache; file gốc giữ nguyên.
+    /// </summary>
+    private async Task<string> FitUploadLimitAsync(string path, IProgress<string>? progress, CancellationToken ct)
+    {
+        if (new FileInfo(path).Length <= TikTokShopApi.UploadMaxBytes)
+            return path;
+        var dir = Path.Combine(_paths.Cache, "tiktok-upload");
+        Directory.CreateDirectory(dir);
+        var stamp = File.GetLastWriteTimeUtc(path).Ticks;
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{path}|{stamp}|v1")))[..24];
+        var output = Path.Combine(dir, key + ".mp4");
+        if (File.Exists(output) && new FileInfo(output).Length <= TikTokShopApi.UploadMaxBytes)
+            return output;
+
+        progress?.Report("Nén video xuống dưới 10 MB để tải lên TikTok");
+        var probe = await ProcessRunner.RunCheckedAsync(_paths.Ffprobe,
+            ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", path], ct).ConfigureAwait(false);
+        if (!double.TryParse(probe.Output.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) || seconds <= 0)
+            throw new UserException("Không đọc được thời lượng video để nén.");
+
+        var encoder = await _encoders.GetAsync(ct).ConfigureAwait(false);
+        const int audioKbps = 96;
+        var budget = 9.2 * 1024 * 1024 * 8; // chừa chỗ cho phần đầu file mp4
+        foreach (var factor in new[] { 1.0, 0.8, 0.6 })
+        {
+            var videoKbps = (int)Math.Max(300, budget * factor / seconds / 1000 - audioKbps);
+            var temp = $"{output}.{Guid.NewGuid():N}.mp4";
+            await ProcessRunner.RunCheckedAsync(_paths.Ffmpeg,
+                ["-v", "error", "-y", "-i", path,
+                 "-c:v", encoder, "-b:v", $"{videoKbps}k", "-maxrate", $"{videoKbps}k", "-bufsize", $"{videoKbps * 2}k",
+                 "-pix_fmt", "nv12", "-c:a", "aac", "-b:a", $"{audioKbps}k", "-movflags", "+faststart", temp], ct).ConfigureAwait(false);
+            if (new FileInfo(temp).Length <= TikTokShopApi.UploadMaxBytes)
+            {
+                File.Move(temp, output, overwrite: true);
+                return output;
+            }
+            File.Delete(temp);
+        }
+        throw new UserException("Video quá dài để nén xuống dưới 10 MB cho TikTok. Hãy rút ngắn video.");
     }
 
     // ---------- Gọi API ----------
@@ -298,13 +392,23 @@ public sealed class TikTokShopClient : ITikTokShop
     private static JsonArray? FindArray(JsonNode? node, params string[] names) =>
         node is JsonObject obj ? names.Select(n => obj[n]).OfType<JsonArray>().FirstOrDefault() : null;
 
+    /// <summary>Giá hiển thị: price.{seller_discount_price|original_price}.minimum_amount + currency.</summary>
     private static string? PriceOf(JsonObject item) =>
         item["price"] switch
         {
             JsonValue v => v.ToString(),
-            JsonObject p => Str(p, "sale_price", "min_price", "price", "amount"),
+            JsonObject p => new[] { "platform_discount_price", "seller_discount_price", "original_price" }
+                .Select(name => p[name] as JsonObject)
+                .Where(o => Str(o, "minimum_amount") is { Length: > 0 } amount && amount != "0")
+                .Select(o => $"{Str(o, "minimum_amount")} {Str(o, "currency")}".Trim())
+                .FirstOrDefault() ?? Str(p, "sale_price", "min_price", "price", "amount"),
             _ => Str(item, "sale_price", "min_price"),
         };
+
+    /// <summary>Ảnh đại diện: main_images[0].url (hoặc các tên trường cũ).</summary>
+    private static string? ImageOf(JsonObject item) =>
+        (item["main_images"] as JsonArray)?.OfType<JsonObject>().Select(i => i["url"]?.ToString()).FirstOrDefault(u => !string.IsNullOrEmpty(u))
+        ?? Str(item, "main_image_url", "image_url", "cover_url");
 
     private static T? ReadJson<T>(string file) where T : class
     {

@@ -35,22 +35,12 @@ public sealed partial class PublishViewModel : PublishPageViewModel
     [ObservableProperty] private bool _isConfigured;
     [ObservableProperty] private string _manualCode = "";
 
+    /// <summary>TikTok luôn đăng thật (đã bỏ chế độ chạy thử).</summary>
     public override bool DryRun
     {
-        get => _tiktok.Settings.DryRun;
-        set
-        {
-            var settings = _tiktok.Settings;
-            settings.DryRun = value;
-            _tiktok.SaveSettings(settings, null);
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(ModeText));
-        }
+        get => false;
+        set { }
     }
-
-    public string ModeText => DryRun
-        ? "🧪 Đang ở chế độ CHẠY THỬ: lịch vẫn chạy đúng giờ nhưng không gửi video lên TikTok."
-        : "🚀 Đang ĐĂNG THẬT lên TikTok.";
 
     public void RefreshAccount()
     {
@@ -61,8 +51,6 @@ public sealed partial class PublishViewModel : PublishPageViewModel
             : _tiktok.Account is { } a
                 ? $"✔ Đã liên kết: {a.Name}" + (a.RefreshExpiresAt > DateTimeOffset.MinValue ? $" (hết hạn liên kết {a.RefreshExpiresAt.ToLocalTime():dd/MM/yyyy})" : "")
                 : "Chưa liên kết tài khoản TikTok.";
-        OnPropertyChanged(nameof(DryRun));
-        OnPropertyChanged(nameof(ModeText));
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -165,7 +153,12 @@ public sealed partial class PublishViewModel : PublishPageViewModel
 
     // ================= Phần riêng khi lên lịch =================
 
-    protected override void InitRow(VideoRow row) => row.Caption = CaptionBuilder.Build(row.Video.ProductName, row.Video.ScriptText);
+    protected override void InitRow(VideoRow row)
+    {
+        row.Caption = CaptionBuilder.Build(row.Video.ProductName, row.Video.ScriptText);
+        // Tên trên nút giỏ hàng: mặc định là tên sản phẩm người dùng đặt ở bước 1 (ngắn, dễ đọc hơn tên trên Shop).
+        row.AnchorTitle = ProductAnchor.Shorten(row.Video.ProductName);
+    }
 
     protected override void AfterScan() => MatchProducts(force: false);
 
@@ -193,6 +186,7 @@ public sealed partial class PublishViewModel : PublishPageViewModel
     {
         post.ProductId = row.Product?.Id;
         post.ProductTitle = row.Product?.Title;
+        post.AnchorTitle = ProductAnchor.For(row.AnchorTitle, row.Product?.Title);
     }
 
     protected override string ScheduledMessage(int count, DateTimeOffset first) =>

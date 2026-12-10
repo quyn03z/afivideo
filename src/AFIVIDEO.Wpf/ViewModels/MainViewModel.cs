@@ -79,11 +79,19 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SectionItem _videoSection;
     private readonly StatisticsViewModel _statistics;
 
-    /// <summary>Mở trang Thống kê thì đọc lại số liệu mới nhất.</summary>
+    /// <summary>Mở trang Thống kê thì đọc lại số liệu mới nhất; mở trang Đăng thì lưu dự án đang sửa rồi quét lại video.</summary>
     partial void OnSelectedSectionChanged(SectionItem value)
     {
         if (value.Page == _statistics)
             _ = _statistics.RefreshAsync();
+        else if (value.Page is PublishPageViewModel publish)
+            _ = RescanAsync(publish);
+    }
+
+    private async Task RescanAsync(PublishPageViewModel publish)
+    {
+        if (await TrySaveAsync() && publish.ScanCommand.CanExecute(null))
+            await publish.ScanCommand.ExecuteAsync(null);
     }
     private readonly SectionItem _settingsSection;
 

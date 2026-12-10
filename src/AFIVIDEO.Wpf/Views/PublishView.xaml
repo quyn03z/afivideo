@@ -27,12 +27,6 @@
                         <TextBox Text="{Binding ManualCode, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Mã ủy quyền TikTok" />
                     </r:Placeholder>
                 </DockPanel>
-                <Border Style="{StaticResource Inner}" Margin="0,16,0,0" Padding="14,10">
-                    <StackPanel>
-                        <CheckBox IsChecked="{Binding DryRun}" Content="🧪 Chạy thử (không gửi video lên TikTok)" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding ModeText}" Style="{StaticResource Hint}" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </Border>
 
@@ -114,6 +108,12 @@
                                             <ComboBox ItemsSource="{Binding DataContext.Products, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                       SelectedItem="{Binding Product}" DisplayMemberPath="Title" SelectionChanged="OnProductPicked"
                                                       AutomationProperties.Name="Sản phẩm gắn vào giỏ hàng" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,6,0,0" ToolTip="Tên sản phẩm hiện trên nút giỏ hàng dưới video (giống ô &quot;Tên sản phẩm&quot; khi đăng tay). Tối đa 29 ký tự.">
+                                            <TextBlock DockPanel.Dock="Left" Text="🏷 Tên hiển thị" Width="90" VerticalAlignment="Center" FontSize="12.5" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding AnchorCount}" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            <TextBox Text="{Binding AnchorTitle, UpdateSourceTrigger=PropertyChanged}" MaxLength="29"
+                                                     AutomationProperties.Name="Tên sản phẩm hiển thị trên video" />
                                         </DockPanel>
                                         <TextBox Text="{Binding Caption, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
                                                  VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" AutomationProperties.Name="Caption bài đăng" />

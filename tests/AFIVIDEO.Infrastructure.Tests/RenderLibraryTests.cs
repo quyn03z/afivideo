@@ -33,6 +33,22 @@ public sealed class RenderLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task VideoScanner_UsesCurrentProductName_OverNameSavedAtRender()
+    {
+        var repo = new JsonProjectRepository(_paths);
+        var project = new Project { Name = "Phục hồi nhựa" };
+        project.Product.Name = "Dung dịch phục hồi nhựa";
+        await repo.SaveAsync(project);
+        var file = Video(_paths.Renders(project.Id), "v.mp4", DateTime.Now);
+        File.WriteAllText(Path.ChangeExtension(file, ".json"),
+            System.Text.Json.JsonSerializer.Serialize(new RenderInfo(project.Id, project.Name, "Chai Dưỡng Đồ Nhựa", Guid.Empty, "Kịch bản")));
+
+        var video = (await new AFIVIDEO.Infrastructure.Publishing.VideoScanner(_paths, repo).ScanAsync(default)).Single();
+        Assert.Equal("Dung dịch phục hồi nhựa", video.ProductName);
+        Assert.Equal("Kịch bản", video.ScriptText);
+    }
+
+    [Fact]
     public async Task Scan_CountsProjectsScriptsAndVideos_ThenCleanupKeepsRecentAndPending()
     {
         var repo = new JsonProjectRepository(_paths);

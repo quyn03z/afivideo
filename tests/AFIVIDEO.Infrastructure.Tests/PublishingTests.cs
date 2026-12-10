@@ -29,7 +29,9 @@ public sealed class PublishingTests : IDisposable
     {
         public Queue<Exception?> Results { get; } = new();
         public int Calls { get; private set; }
-        public TikTokSettings Settings { get; } = new() { DryRun = false };
+        public TikTokSettings Settings { get; } = new();
+        public bool DryRunMode { get; set; }
+        bool IPostPublisher.DryRun => DryRunMode;
         public bool HasAppSecret => true;
         public bool IsConfigured => true;
         public TikTokAccount? Account => new();
@@ -125,7 +127,7 @@ public sealed class PublishingTests : IDisposable
     public async Task Scheduler_DryRun_DoesNotCallTikTok()
     {
         var (scheduler, queue, tiktok) = Create();
-        tiktok.Settings.DryRun = true;
+        tiktok.DryRunMode = true;
         await queue.UpdateAsync(l => { l.Add(Post(0)); return true; });
         await scheduler.RunDueAsync(default);
         var saved = (await queue.LoadAsync()).Single();
@@ -182,10 +184,11 @@ public sealed class PublishingTests : IDisposable
         var handler = new FakeHandler(r => r.RequestUri!.AbsolutePath switch
         {
             "/api/v2/token/get" => Ok($$"""{"access_token":"AT","access_token_expire_in":{{expires}},"refresh_token":"RT","refresh_token_expire_in":{{expires}},"open_id":"o1","user_name":"Shop Của Tôi"}"""),
-            TikTokShopApi.UploadVideo => Ok("""{"video_file_id":"F1"}"""),
-            TikTokShopApi.PrecheckCreate => Ok("""{"task_id":"T1"}"""),
-            TikTokShopApi.PrecheckResult => Ok("""{"status":"SUCCESS"}"""),
-            TikTokShopApi.PostVideo => Ok("""{"video_id":"V9"}"""),
+            TikTokShopApi.UploadVideo => Ok("""{"video_file":{"id":"F1","md5":"X"}}"""),
+            TikTokShopApi.PrecheckCreate => Ok("""{"precheck":{"task_id":"T1"}}"""),
+            "/affiliate_creator/202601/videos/precheck_tasks/T1" => Ok("""{"precheck_task":{"id":"T1","violation_check_result":{"status":"SUCCESS"}}}"""),
+            TikTokShopApi.PostVideo => Ok("""{"video":{"id":"V9"}}"""),
+            "/affiliate_creator/202509/videos/V9/status" => Ok("""{"video":{"id":"V9","post_status":"SUCCESS"}}"""),
             _ => """{"code":40001,"message":"not found"}""",
         });
         var client = Client(handler);
@@ -203,13 +206,17 @@ public sealed class PublishingTests : IDisposable
         Assert.Equal("V9", await client.PublishAsync(post, null, default));
 
         var paths = handler.Requests.Select(r => r.Uri.AbsolutePath).ToList();
-        Assert.Equal([TikTokShopApi.TokenGet, TikTokShopApi.UploadVideo, TikTokShopApi.PrecheckCreate, TikTokShopApi.PrecheckResult, TikTokShopApi.PostVideo], paths);
-        var final = handler.Requests[^1];
+        Assert.Equal([TikTokShopApi.TokenGet, TikTokShopApi.UploadVideo, TikTokShopApi.PrecheckCreate,
+            TikTokShopApi.PrecheckResult("T1"), TikTokShopApi.PostVideo, TikTokShopApi.VideoStatus("V9")], paths);
+        var precheck = System.Text.Json.Nodes.JsonNode.Parse(handler.Requests[2].Body!)!;
+        Assert.Equal("F1", (string?)precheck["video_info"]!["file_id"]);
+        Assert.Equal("P7", (string?)precheck["product_link_info"]!["product_id"]);
+        var final = handler.Requests[^2];
         var body = System.Text.Json.Nodes.JsonNode.Parse(final.Body!)!;
         Assert.Equal("P7", (string?)body["product_link_info"]!["product_id"]);
-        Assert.Equal("Áo Thun Unisex Premium Cotton", (string?)body["product_link_info"]!["title"]); // tối đa 30 ký tự
-        Assert.Equal("F1", (string?)body["video_info"]!["video_file_id"]);
-        Assert.Equal("Mua ngay", (string?)body["video_info"]!["caption"]);
+        Assert.Equal("Áo Thun Unisex Premium Cotton", (string?)body["product_link_info"]!["title"]); // tối đa 29 ký tự
+        Assert.Equal("F1", (string?)body["video_info"]!["file_id"]);
+        Assert.Equal("Mua ngay", (string?)body["video_info"]!["title"]);
         Assert.Contains("sign=", final.Uri.Query);
         Assert.Contains("app_key=key1", final.Uri.Query);
     }
@@ -227,6 +234,35 @@ public sealed class PublishingTests : IDisposable
         var error = await Assert.ThrowsAsync<UserException>(() => client.ListShowcaseAsync(default));
         Assert.Contains("product not in showcase", error.Message);
         await Assert.ThrowsAsync<UserException>(() => client.PublishAsync(new ScheduledPost { VideoPath = _video }, null, default));
+    }
+
+    [Fact]
+    public async Task Client_ListsShowcase_WithOrigin_AndReadsPriceAndImage()
+    {
+        var expires = DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds();
+        var handler = new FakeHandler(r => r.RequestUri!.AbsolutePath == "/api/v2/token/get"
+            ? Ok($$"""{"access_token":"AT","access_token_expire_in":{{expires}},"refresh_token":"RT","refresh_token_expire_in":{{expires}}}""")
+            : r.RequestUri.Query.Contains("page_token=N2")
+                ? Ok("""{"products":[{"id":"2","title":"Nồi chiên 5L"}],"next_page_token":""}""")
+                : Ok("""{"products":[{"id":"1","title":"Áo thun","price":{"original_price":{"minimum_amount":"199000","currency":"VND"}},"main_images":[{"url":"https://img/1.jpg"}]}],"next_page_token":"N2"}"""));
+        var client = Client(handler);
+        await client.ConnectAsync("C1", default);
+
+        var list = await client.ListShowcaseAsync(default);
+        Assert.Equal(["1", "2"], list.Select(p => p.Id));
+        Assert.Equal("199000 VND", list[0].Price);
+        Assert.Equal("https://img/1.jpg", list[0].ImageUrl);
+        Assert.Contains("origin=SHOWCASE", handler.Requests[1].Uri.Query);
+        Assert.Contains("page_size=20", handler.Requests[1].Uri.Query);
+    }
+
+    [Fact]
+    public void Client_BuildsCreatorAuthorizeUrl_WhenLinkEmpty()
+    {
+        var client = new TikTokShopClient(_paths, new HttpClient(new FakeHandler(_ => "")));
+        client.SaveSettings(new TikTokSettings { AppKey = "key1" }, "secret1");
+        Assert.True(client.IsConfigured);
+        Assert.Equal("https://shop.tiktok.com/alliance/creator/auth?app_key=key1&state=s1", client.BuildAuthorizeUrl("s1"));
     }
 
     [Fact]

@@ -28,7 +28,9 @@ public sealed class VideoScanner(AppPaths paths, IProjectRepository projects) : 
             foreach (var file in Directory.EnumerateFiles(folder, "*.mp4"))
             {
                 var info = ReadInfo(Path.ChangeExtension(file, ".json"));
-                var product = info?.ProductName is { Length: > 0 } p ? p : project.Product.Name.Length > 0 ? project.Product.Name : project.Name;
+                // Tên sản phẩm hiện tại của dự án thắng tên ghi lúc dựng: người dùng sửa tên ở bước 1 thì video cũ cũng theo.
+                var product = project.Product.Name.Trim() is { Length: > 0 } current ? current
+                    : info?.ProductName is { Length: > 0 } p ? p : project.Name;
                 var script = info?.ScriptText ?? project.Scripts.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Text))?.Text ?? "";
                 result.Add(new VideoCandidate(file, project.Id, project.Name, product, script, File.GetLastWriteTime(file),
                     project.Product.AffiliateLink.Trim()));
