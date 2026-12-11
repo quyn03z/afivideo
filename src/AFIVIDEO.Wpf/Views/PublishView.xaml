@@ -80,7 +80,9 @@
                 <TextBlock Text="{Binding ProductsText}" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
                     <Button Content="☑ Chọn / bỏ chọn tất cả" Command="{Binding SelectAllCommand}" Margin="0,0,14,0" />
-                    <CheckBox Content="Hiện cả video đã có trong lịch" IsChecked="{Binding ShowQueued}" VerticalAlignment="Center" />
+                    <CheckBox Content="Hiện cả video đã có trong lịch" IsChecked="{Binding ShowQueued}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <CheckBox Content="🖼 Ảnh bìa có nhãn tên sản phẩm" IsChecked="{Binding UseCover}" VerticalAlignment="Center"
+                              ToolTip="Tự làm ảnh bìa từ khung hình giây thứ 1 kèm nhãn tên sản phẩm ở góc dưới bên trái, giống nhãn khi đăng tay. Rê chuột vào ảnh để xem lớn." />
                 </StackPanel>
                 <ItemsControl ItemsSource="{Binding Videos}">
                     <ItemsControl.ItemTemplate>
@@ -89,12 +91,18 @@
                                 <DockPanel>
                                     <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,10,0"
                                               IsEnabled="{Binding IsQueued, Converter={x:Static r:Inverse.Instance}}" AutomationProperties.Name="{Binding FileName}" />
-                                    <Border DockPanel.Dock="Left" Width="72" Height="128" CornerRadius="6" Background="Black" ClipToBounds="True" Margin="0,0,14,0" Cursor="Hand"
-                                            ToolTip="Xem video">
+                                    <Border DockPanel.Dock="Left" Width="108" Height="192" CornerRadius="6" Background="Black" ClipToBounds="True" Margin="0,0,14,0" Cursor="Hand"
+                                            VerticalAlignment="Top">
+                                        <Border.ToolTip>
+                                            <StackPanel>
+                                                <Image Source="{Binding Preview, TargetNullValue={x:Null}}" Width="270" Height="480" Stretch="UniformToFill" />
+                                                <TextBlock Text="Bấm để xem video" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border.ToolTip>
                                         <Border.InputBindings>
                                             <MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                         </Border.InputBindings>
-                                        <Image Source="{Binding Thumbnail, TargetNullValue={x:Null}}" Stretch="UniformToFill" />
+                                        <Image Source="{Binding Preview, TargetNullValue={x:Null}}" Stretch="UniformToFill" />
                                     </Border>
                                     <StackPanel>
                                         <DockPanel>
@@ -114,6 +122,13 @@
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding AnchorCount}" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
                                             <TextBox Text="{Binding AnchorTitle, UpdateSourceTrigger=PropertyChanged}" MaxLength="29"
                                                      AutomationProperties.Name="Tên sản phẩm hiển thị trên video" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,6,0,0" ToolTip="Chữ trên nhãn ảnh bìa (hiện trên lưới video ở trang cá nhân). Để trống thì dùng bìa mặc định của TikTok. Tối đa 30 ký tự."
+                                                   Visibility="{Binding DataContext.UseCover, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock DockPanel.Dock="Left" Text="🖼 Nhãn ảnh bìa" Width="90" VerticalAlignment="Center" FontSize="12.5" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding CoverCount}" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            <TextBox Text="{Binding CoverLabel, UpdateSourceTrigger=PropertyChanged}" MaxLength="30"
+                                                     AutomationProperties.Name="Chữ trên nhãn ảnh bìa" />
                                         </DockPanel>
                                         <TextBox Text="{Binding Caption, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="120"
                                                  VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" AutomationProperties.Name="Caption bài đăng" />

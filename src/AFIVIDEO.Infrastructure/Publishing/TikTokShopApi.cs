@@ -30,6 +30,9 @@ internal static class TikTokShopApi
     public const string UploadField = "data";
     public const long UploadMaxBytes = 10L * 1024 * 1024;
 
+    /// <summary>Upload Shoppable Photo File (POST multipart, trường "data"): trả data.photo_file.photo_uri, dùng làm cover_uri.</summary>
+    public const string UploadPhoto = "/affiliate_creator/202511/photos/photo_files";
+
     /// <summary>Create Video Precheck Task (POST): video_info.file_id + product_link_info; trả data.precheck.task_id.</summary>
     public const string PrecheckCreate = "/affiliate_creator/202511/videos/precheck_task";
 

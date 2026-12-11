@@ -33,6 +33,15 @@
             <r:Placeholder Hint="VD: https://s.shopee.vn/xxxxxxx (lấy trong Shopee Affiliate)">
                 <TextBox Text="{Binding AffiliateLink, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Link affiliate sản phẩm" />
             </r:Placeholder>
+            <TextBlock Text="📝 Nội dung bài đăng TikTok / Facebook" Style="{StaticResource FieldLabel}" />
+            <r:Placeholder Hint="Để trống sẽ tự điền: câu mở đầu của kịch bản + &quot;🛒 Bấm giỏ hàng để mua ... nhé!&quot;. Nhập ở đây thì mọi video của dự án này dùng nội dung này.">
+                <TextBox Text="{Binding PostText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="80"
+                         VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" MaxLength="2000" AutomationProperties.Name="Nội dung bài đăng" />
+            </r:Placeholder>
+            <TextBlock Text="#️⃣ Hashtag" Style="{StaticResource FieldLabel}" />
+            <r:Placeholder Hint="{Binding HashtagsHint}">
+                <TextBox Text="{Binding Hashtags, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Hashtag" />
+            </r:Placeholder>
             <TextBlock Text="Ảnh sản phẩm tham khảo (Giúp AI hiểu sản phẩm)" Style="{StaticResource FieldLabel}" />
             <WrapPanel>
                 <ItemsControl ItemsSource="{Binding ReferenceImages}">

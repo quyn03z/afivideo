@@ -108,4 +108,31 @@ public class PublishingTests
         Assert.Contains("#chaixitlanh", caption);
         Assert.Contains("#tiktokshop", caption);
     }
+
+    [Fact]
+    public void Caption_UsesCustomTextAndHashtags()
+    {
+        var caption = CaptionBuilder.Build("Chai xịt lạnh", "Câu kịch bản.", "Mát lạnh tức thì!", "xitlanh, #review  #XitLanh");
+        Assert.Equal("Mát lạnh tức thì!\n#xitlanh #review", caption);
+    }
+
+    [Fact]
+    public void Caption_FillsMissingPartAutomatically()
+    {
+        var onlyTags = CaptionBuilder.Build("Chai xịt lạnh", "Câu kịch bản.", "  ", "#mua1tang1");
+        Assert.StartsWith("Câu kịch bản.\n🛒 Bấm giỏ hàng", onlyTags);
+        Assert.EndsWith("\n#mua1tang1", onlyTags);
+        Assert.DoesNotContain("#tiktokshop", onlyTags);
+
+        var onlyText = CaptionBuilder.Build("Chai xịt lạnh", "Câu kịch bản.", "Nội dung riêng", null);
+        Assert.Equal("Nội dung riêng\n" + CaptionBuilder.DefaultTags("Chai xịt lạnh"), onlyText);
+    }
+
+    [Fact]
+    public void FacebookCaption_KeepsLinkWithCustomText()
+    {
+        var caption = CaptionBuilder.BuildFacebook("Hub", "Câu một.", "https://s.shopee.vn/abc", postText: "Hub xịn", hashtags: "hub");
+        Assert.StartsWith("Hub xịn\n🛒 Mua Hub tại đây 👉 https://s.shopee.vn/abc", caption);
+        Assert.EndsWith("#hub", caption);
+    }
 }

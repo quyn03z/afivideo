@@ -52,6 +52,7 @@ public partial class App : Application
                 .AddSingleton<IVideoScanner, VideoScanner>()
                 .AddSingleton(sp => new PublishScheduler(sp.GetRequiredService<IPublishQueue>(), sp.GetRequiredService<ITikTokShop>(),
                     ex => sp.GetRequiredService<Workspace>().Log(ex)))
+                .AddSingleton<CoverMaker>()
                 .AddSingleton<PublishViewModel>()
                 .AddSingleton<IFacebookPages, FacebookClient>()
                 .AddKeyedSingleton<IPublishQueue>("facebook", (_, _) => new PublishQueueStore(_paths, "facebook-queue.json"))

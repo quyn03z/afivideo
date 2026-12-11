@@ -14,7 +14,28 @@ public sealed partial class VideoRow(VideoCandidate video) : ObservableObject
 
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private string _caption = "";
-    [ObservableProperty] private string? _thumbnail;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    private string? _thumbnail;
+
+    /// <summary>TikTok: chữ trên nhãn ảnh bìa (tối đa 30 ký tự); trống thì dùng bìa mặc định.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoverCount))]
+    private string _coverLabel = "";
+
+    public string CoverCount => $"{CoverLabel.Length}/{AFIVIDEO.Infrastructure.Media.CoverMaker.MaxLabel}";
+
+    /// <summary>Ảnh bìa có nhãn đã dựng để xem trước.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    private string? _coverPreview;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    private bool _showCover;
+
+    /// <summary>Ảnh hiện ở ô xem trước: bìa có nhãn nếu đang bật, không thì khung hình thường.</summary>
+    public string? Preview => ShowCover && CoverPreview is not null ? CoverPreview : Thumbnail;
     [ObservableProperty] private string _matchText = "";
 
     /// <summary>Đã có trong lịch (đang chờ, đang đăng hoặc đã đăng).</summary>

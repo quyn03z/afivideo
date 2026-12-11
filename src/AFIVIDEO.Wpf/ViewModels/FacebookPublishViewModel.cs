@@ -88,7 +88,8 @@ public sealed partial class FacebookPublishViewModel : PublishPageViewModel
     }
 
     private string CaptionFor(VideoRow row) =>
-        CaptionBuilder.BuildFacebook(row.Video.ProductName, row.Video.ScriptText, row.AffiliateLink, linkInComment: CommentLink);
+        CaptionBuilder.BuildFacebook(row.Video.ProductName, row.Video.ScriptText, row.AffiliateLink, linkInComment: CommentLink,
+            postText: row.Video.PostText, hashtags: row.Video.Hashtags);
 
     public void RefreshAccount()
     {

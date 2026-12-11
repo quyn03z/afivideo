@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using AFIVIDEO.Core.Models;
+using AFIVIDEO.Core.Publishing;
 using AFIVIDEO.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -29,6 +30,15 @@ public sealed partial class Step1ProjectViewModel(IDialogService dialogs, Worksp
     [ObservableProperty] private string _angle = "";
     [ObservableProperty] private string _language = "";
     [ObservableProperty] private string _affiliateLink = "";
+    [ObservableProperty] private string _postText = "";
+    [ObservableProperty] private string _hashtags = "";
+
+    /// <summary>Gợi ý hiện trong ô hashtag khi để trống: đúng các hashtag app sẽ tự điền.</summary>
+    public string HashtagsHint => ProductName.Trim().Length > 0
+        ? $"Để trống sẽ tự điền: {CaptionBuilder.DefaultTags(ProductName)}"
+        : "Để trống sẽ tự điền theo tên sản phẩm. VD: #tatnam #review";
+
+    partial void OnProductNameChanged(string value) => OnPropertyChanged(nameof(HashtagsHint));
 
     async partial void OnSelectedProjectChanged(ProjectChoice? value)
     {
@@ -85,6 +95,8 @@ public sealed partial class Step1ProjectViewModel(IDialogService dialogs, Worksp
         Angle = Angles.Contains(project.Product.Angle) ? project.Product.Angle : Angles[0];
         Language = Languages.Contains(project.Product.Language) ? project.Product.Language : Languages[0];
         AffiliateLink = project.Product.AffiliateLink;
+        PostText = project.Product.PostText;
+        Hashtags = project.Product.Hashtags;
         ReferenceImages.Clear();
         foreach (var image in project.Product.ReferenceImages)
             ReferenceImages.Add(image);
@@ -103,6 +115,8 @@ public sealed partial class Step1ProjectViewModel(IDialogService dialogs, Worksp
             Language = Language,
             ReferenceImages = [.. ReferenceImages],
             AffiliateLink = AffiliateLink.Trim(),
+            PostText = PostText.Trim(),
+            Hashtags = CaptionBuilder.NormalizeTags(Hashtags),
         };
     }
 }

@@ -16,6 +16,9 @@ public sealed class ScheduledPost
 
     /// <summary>TikTok: tên sản phẩm hiện trên nút giỏ hàng dưới video (tối đa 29 ký tự); trống thì rút gọn từ ProductTitle.</summary>
     public string? AnchorTitle { get; set; }
+
+    /// <summary>TikTok: chữ trên nhãn ảnh bìa; trống thì không làm ảnh bìa (TikTok tự lấy khung hình).</summary>
+    public string? CoverLabel { get; set; }
     public DateTimeOffset ScheduledAt { get; set; }
     public PostStatus Status { get; set; } = PostStatus.Waiting;
     public string? Error { get; set; }
@@ -53,6 +56,9 @@ public sealed class TikTokSettings
 
     /// <summary>Cổng nhận mã ủy quyền: redirect URL trên Partner Center là http://localhost:{port}/callback.</summary>
     public int CallbackPort { get; set; } = 53682;
+
+    /// <summary>Tự làm ảnh bìa có nhãn tên sản phẩm khi đăng.</summary>
+    public bool UseCover { get; set; } = true;
 
 }
 
@@ -102,4 +108,4 @@ public sealed record RenderInfo(Guid ProjectId, string ProjectName, string Produ
 
 /// <summary>Video đã dựng tìm thấy khi quét, sẵn sàng để lên lịch đăng.</summary>
 public sealed record VideoCandidate(string Path, Guid ProjectId, string ProjectName, string ProductName,
-    string ScriptText, DateTime CreatedAt, string AffiliateLink = "");
+    string ScriptText, DateTime CreatedAt, string AffiliateLink = "", string PostText = "", string Hashtags = "");

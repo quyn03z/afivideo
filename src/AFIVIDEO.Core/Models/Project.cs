@@ -92,6 +92,12 @@ public sealed class ProductInfo
     /// <summary>Link affiliate (Shopee...) của sản phẩm, đưa vào bài đăng Facebook Reels.</summary>
     public string AffiliateLink { get; set; } = "";
 
+    /// <summary>Nội dung bài đăng do người dùng tự viết; trống thì app tự tạo từ kịch bản.</summary>
+    public string PostText { get; set; } = "";
+
+    /// <summary>Hashtag do người dùng tự nhập; trống thì app tự tạo theo tên sản phẩm.</summary>
+    public string Hashtags { get; set; } = "";
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Price { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Highlights { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? CallToAction { get; set; }

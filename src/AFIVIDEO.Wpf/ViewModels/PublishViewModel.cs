@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using AFIVIDEO.Core.Interfaces;
 using AFIVIDEO.Core.Models;
 using AFIVIDEO.Core.Publishing;
+using AFIVIDEO.Infrastructure.Media;
 using AFIVIDEO.Infrastructure.Publishing;
 using AFIVIDEO.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -15,13 +16,68 @@ namespace AFIVIDEO.Wpf.ViewModels;
 public sealed partial class PublishViewModel : PublishPageViewModel
 {
     private readonly ITikTokShop _tiktok;
+    private readonly CoverMaker _covers;
+    private readonly SemaphoreSlim _coverGate = new(2, 2);
 
     public PublishViewModel(ITikTokShop tiktok, IPublishQueue queue, IVideoScanner scanner, IMediaService media,
-        PublishScheduler scheduler, IDialogService dialogs, Workspace workspace)
+        PublishScheduler scheduler, IDialogService dialogs, Workspace workspace, CoverMaker covers)
         : base(queue, scanner, media, scheduler, dialogs, workspace)
     {
         _tiktok = tiktok;
+        _covers = covers;
         RefreshAccount();
+    }
+
+    // ================= Ảnh bìa có nhãn =================
+
+    /// <summary>Tự làm ảnh bìa có nhãn tên sản phẩm khi đăng (lưu trong cấu hình TikTok).</summary>
+    public bool UseCover
+    {
+        get => _tiktok.Settings.UseCover;
+        set
+        {
+            var settings = _tiktok.Settings;
+            settings.UseCover = value;
+            _tiktok.SaveSettings(settings, null);
+            OnPropertyChanged();
+            foreach (var row in Videos)
+            {
+                row.ShowCover = value;
+                if (value)
+                    _ = UpdateCoverAsync(row);
+            }
+        }
+    }
+
+    /// <summary>Dựng lại ảnh xem trước sau khi người dùng ngừng gõ một chút.</summary>
+    private async Task UpdateCoverAsync(VideoRow row, int delayMs = 0)
+    {
+        var label = CoverMaker.Clean(row.CoverLabel);
+        try
+        {
+            if (delayMs > 0)
+                await Task.Delay(delayMs);
+            if (!UseCover || label != CoverMaker.Clean(row.CoverLabel))
+                return; // đã tắt hoặc người dùng còn đang gõ
+            if (label.Length == 0)
+            {
+                row.CoverPreview = null;
+                return;
+            }
+            await _coverGate.WaitAsync();
+            try
+            {
+                var path = await Task.Run(() => _covers.MakeAsync(row.Video.Path, label, CancellationToken.None));
+                if (label == CoverMaker.Clean(row.CoverLabel))
+                    row.CoverPreview = path;
+            }
+            finally { _coverGate.Release(); }
+        }
+        catch (Exception ex)
+        {
+            Workspace.Log(ex);
+            row.CoverPreview = null;
+        }
     }
 
     protected override string Platform => "TikTok";
@@ -155,9 +211,19 @@ public sealed partial class PublishViewModel : PublishPageViewModel
 
     protected override void InitRow(VideoRow row)
     {
-        row.Caption = CaptionBuilder.Build(row.Video.ProductName, row.Video.ScriptText);
+        row.Caption = CaptionBuilder.Build(row.Video.ProductName, row.Video.ScriptText, row.Video.PostText, row.Video.Hashtags);
         // Tên trên nút giỏ hàng: mặc định là tên sản phẩm người dùng đặt ở bước 1 (ngắn, dễ đọc hơn tên trên Shop).
         row.AnchorTitle = ProductAnchor.Shorten(row.Video.ProductName);
+        // Nhãn ảnh bìa: mặc định cũng là tên sản phẩm, sửa riêng được.
+        row.CoverLabel = CoverMaker.Clean(row.Video.ProductName);
+        row.ShowCover = UseCover;
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(VideoRow.CoverLabel))
+                _ = UpdateCoverAsync(row, delayMs: 600);
+        };
+        if (UseCover)
+            _ = UpdateCoverAsync(row);
     }
 
     protected override void AfterScan() => MatchProducts(force: false);
@@ -187,6 +253,7 @@ public sealed partial class PublishViewModel : PublishPageViewModel
         post.ProductId = row.Product?.Id;
         post.ProductTitle = row.Product?.Title;
         post.AnchorTitle = ProductAnchor.For(row.AnchorTitle, row.Product?.Title);
+        post.CoverLabel = UseCover ? CoverMaker.Clean(row.CoverLabel) : null;
     }
 
     protected override string ScheduledMessage(int count, DateTimeOffset first) =>

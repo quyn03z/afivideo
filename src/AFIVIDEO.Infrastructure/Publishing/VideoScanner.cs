@@ -33,7 +33,7 @@ public sealed class VideoScanner(AppPaths paths, IProjectRepository projects) : 
                     : info?.ProductName is { Length: > 0 } p ? p : project.Name;
                 var script = info?.ScriptText ?? project.Scripts.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Text))?.Text ?? "";
                 result.Add(new VideoCandidate(file, project.Id, project.Name, product, script, File.GetLastWriteTime(file),
-                    project.Product.AffiliateLink.Trim()));
+                    project.Product.AffiliateLink.Trim(), project.Product.PostText.Trim(), project.Product.Hashtags.Trim()));
             }
         }
         return [.. result.OrderByDescending(v => v.CreatedAt)];

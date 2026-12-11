@@ -26,6 +26,7 @@ public sealed class TikTokShopClient : ITikTokShop
     private readonly AppPaths _paths;
     private readonly HttpClient _http;
     private readonly EncoderSelector _encoders;
+    private readonly CoverMaker _covers;
     private readonly SemaphoreSlim _tokenGate = new(1, 1);
     private readonly Lock _lock = new();
     private string? _secret;
@@ -35,6 +36,7 @@ public sealed class TikTokShopClient : ITikTokShop
         _paths = paths;
         _http = http ?? Http;
         _encoders = new EncoderSelector(paths);
+        _covers = new CoverMaker(paths);
         Settings = ReadJson<TikTokSettings>(SettingsFile) ?? new TikTokSettings();
         _secret = ReadProtected(SecretFile);
         Account = ReadProtected(AccountFile) is { } json ? TryDeserialize<TikTokAccount>(json) : null;
@@ -129,6 +131,31 @@ public sealed class TikTokShopClient : ITikTokShop
 
     public async Task<string> PublishAsync(ScheduledPost post, IProgress<string>? progress, CancellationToken ct)
     {
+        // Ghi lại bước đang chạy để lỗi của TikTok (vd. 36009003 Internal error) cho biết hỏng ở đâu.
+        var steps = new StepTracker(progress);
+        try
+        {
+            return await PublishCoreAsync(post, steps, ct).ConfigureAwait(false);
+        }
+        catch (UserException ex) when (steps.Current is { } step)
+        {
+            throw new UserException($"{ex.Message} (bước: {step})", ex);
+        }
+    }
+
+    private sealed class StepTracker(IProgress<string>? inner) : IProgress<string>
+    {
+        public string? Current { get; private set; }
+
+        public void Report(string value)
+        {
+            Current = value;
+            inner?.Report(value);
+        }
+    }
+
+    private async Task<string> PublishCoreAsync(ScheduledPost post, IProgress<string>? progress, CancellationToken ct)
+    {
         if (string.IsNullOrEmpty(post.ProductId))
             throw new UserException("Bài đăng chưa chọn sản phẩm trong giỏ hàng.");
         if (!File.Exists(post.VideoPath))
@@ -154,19 +181,24 @@ public sealed class TikTokShopClient : ITikTokShop
         JsonObject ProductLink() => new() { ["product_id"] = post.ProductId, ["title"] = title };
 
         // 2. Kiểm tra trước: video và sản phẩm có hợp lệ để gắn giỏ hàng không.
+        // Chỉ dừng khi TikTok báo vi phạm (FAIL). Kiểm tra trước chỉ là bước tham khảo: TikTok lỗi nội bộ
+        // (36009003) hoặc xử lý quá lâu thì vẫn đăng, TikTok sẽ tự kiểm duyệt bài sau khi đăng.
         progress?.Report("TikTok đang kiểm tra video");
-        var task = await CallAsync(HttpMethod.Post, TikTokShopApi.PrecheckCreate, null,
-            new JsonObject { ["video_info"] = new JsonObject { ["file_id"] = fileId }, ["product_link_info"] = ProductLink() }, null, ct).ConfigureAwait(false);
-        var taskId = Str(task, "task_id");
-        if (taskId is not null)
-            await WaitPrecheckAsync(taskId, ct).ConfigureAwait(false);
+        if (!await TryPrecheckAsync(fileId, ProductLink(), ct).ConfigureAwait(false))
+            progress?.Report("TikTok kiểm tra trước chưa xong, vẫn tiếp tục đăng");
 
-        // 3. Đăng bài kèm sản phẩm. Lỗi mạng ở bước này không rõ đã đăng hay chưa, nên không tự thử lại.
+        // 3. Ảnh bìa có nhãn tên sản phẩm (không bắt buộc: lỗi thì đăng với bìa mặc định của TikTok).
+        var coverUri = await TryUploadCoverAsync(post, progress, ct).ConfigureAwait(false);
+
+        // 4. Đăng bài kèm sản phẩm. Lỗi mạng ở bước này không rõ đã đăng hay chưa, nên không tự thử lại.
         progress?.Report("Đăng bài");
         var caption = post.Caption.Length > TikTokShopApi.CaptionMax ? post.Caption[..TikTokShopApi.CaptionMax] : post.Caption;
+        var videoInfo = new JsonObject { ["file_id"] = fileId, ["title"] = caption };
+        if (coverUri is not null)
+            videoInfo["cover_uri"] = coverUri;
         var body = new JsonObject
         {
-            ["video_info"] = new JsonObject { ["file_id"] = fileId, ["title"] = caption },
+            ["video_info"] = videoInfo,
             ["product_link_info"] = ProductLink(),
         };
         string videoId;
@@ -180,27 +212,75 @@ public sealed class TikTokShopClient : ITikTokShop
             throw new PostUncertainException("Mất kết nối lúc đăng bài, không rõ TikTok đã nhận chưa. Hãy kiểm tra trên TikTok trước khi đăng lại.", ex);
         }
 
-        // 4. TikTok xử lý bài đăng bất đồng bộ: chờ một lúc để bắt lỗi FAIL; còn PROCESSING thì coi như đã gửi.
+        // 5. TikTok xử lý bài đăng bất đồng bộ: chờ một lúc để bắt lỗi FAIL; còn PROCESSING thì coi như đã gửi.
         if (videoId.Length > 0)
             await WaitPostedAsync(videoId, progress, ct).ConfigureAwait(false);
         return videoId;
     }
 
-    private async Task WaitPrecheckAsync(string taskId, CancellationToken ct)
+    /// <summary>Làm ảnh bìa có nhãn rồi tải lên; trả photo_uri, hoặc null nếu không có nhãn hay bị lỗi.</summary>
+    private async Task<string?> TryUploadCoverAsync(ScheduledPost post, IProgress<string>? progress, CancellationToken ct)
     {
-        for (var i = 0; i < 60; i++)
+        if (CoverMaker.Clean(post.CoverLabel).Length == 0)
+            return null;
+        try
         {
-            var data = await CallAsync(HttpMethod.Get, TikTokShopApi.PrecheckResult(taskId), null, null, null, ct).ConfigureAwait(false);
-            var check = data["precheck_task"]?["violation_check_result"] ?? data;
-            var status = (Str(check, "status") ?? "").ToUpperInvariant();
-            if (status.Contains("FAIL"))
-                throw new UserException("TikTok không cho đăng video này kèm sản phẩm: " + Issues(check));
-            if (status.Contains("SUCCESS"))
-                return;
-            await Task.Delay(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false);
+            progress?.Report("Tạo ảnh bìa có nhãn");
+            var cover = await _covers.MakeAsync(post.VideoPath, post.CoverLabel!, ct).ConfigureAwait(false);
+            await using var stream = File.OpenRead(cover);
+            using var form = new MultipartFormDataContent();
+            var file = new StreamContent(stream);
+            file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+            form.Add(file, TikTokShopApi.UploadField, Path.GetFileName(cover));
+            var data = await CallAsync(HttpMethod.Post, TikTokShopApi.UploadPhoto, null, null, form, ct).ConfigureAwait(false);
+            return data["photo_file"]?["photo_uri"]?.ToString() is { Length: > 0 } uri ? uri : Str(data, "photo_uri", "uri");
         }
-        throw new UserException("TikTok kiểm tra video quá lâu, sẽ thử lại sau.");
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is not OperationCanceledException)
+        {
+            progress?.Report("Không gửi được ảnh bìa (" + ex.Message + "), dùng bìa mặc định");
+            return null;
+        }
     }
+
+    /// <summary>
+    /// true: TikTok báo đạt. false: không có kết quả (lỗi nội bộ hoặc quá ~90 giây).
+    /// Ném lỗi chỉ khi TikTok báo video vi phạm.
+    /// </summary>
+    private async Task<bool> TryPrecheckAsync(string fileId, JsonObject productLink, CancellationToken ct)
+    {
+        try
+        {
+            var task = await CallAsync(HttpMethod.Post, TikTokShopApi.PrecheckCreate, null,
+                new JsonObject { ["video_info"] = new JsonObject { ["file_id"] = fileId }, ["product_link_info"] = productLink }, null, ct).ConfigureAwait(false);
+            var taskId = Str(task, "task_id");
+            if (taskId is null)
+                return false;
+            for (var i = 0; i < 30; i++)
+            {
+                JsonNode data;
+                try { data = await CallAsync(HttpMethod.Get, TikTokShopApi.PrecheckResult(taskId), null, null, null, ct).ConfigureAwait(false); }
+                catch (UserException) when (i < 29) { await Task.Delay(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false); continue; }
+                var check = data["precheck_task"]?["violation_check_result"] ?? data;
+                var status = (Str(check, "status") ?? "").ToUpperInvariant();
+                if (status.Contains("FAIL"))
+                    throw new PrecheckRejected("TikTok không cho đăng video này kèm sản phẩm: " + Issues(check));
+                if (status.Contains("SUCCESS"))
+                    return true;
+                await Task.Delay(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false);
+            }
+            return false;
+        }
+        catch (PrecheckRejected ex)
+        {
+            throw new UserException(ex.Message, ex);
+        }
+        catch (Exception ex) when (ex is UserException or HttpRequestException && !ct.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    private sealed class PrecheckRejected(string message) : Exception(message);
 
     private async Task WaitPostedAsync(string videoId, IProgress<string>? progress, CancellationToken ct)
     {
